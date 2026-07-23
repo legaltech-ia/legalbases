@@ -5,6 +5,12 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/**
+ * @deprecated External norm-source integration is moving to the legaltech-tools
+ * service (see /api/tools/norm-sources) so tools can scale independently.
+ * Kept for binary compatibility; do not add new usages.
+ */
+@Deprecated(since = "normative-graph-cleanup", forRemoval = true)
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

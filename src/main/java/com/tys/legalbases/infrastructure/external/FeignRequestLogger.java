@@ -11,6 +11,12 @@ import java.util.concurrent.atomic.AtomicLong;
 import static feign.Util.UTF_8;
 import static feign.Util.decodeOrDefault;
 
+/**
+ * @deprecated External norm-source integration is moving to the legaltech-tools
+ * service (see /api/tools/norm-sources) so tools can scale independently.
+ * Kept for binary compatibility; do not add new usages.
+ */
+@Deprecated(since = "normative-graph-cleanup", forRemoval = true)
 @Slf4j
 public class FeignRequestLogger extends feign.Logger {
 

@@ -1,5 +1,5 @@
 server:
-  port: ${LEGALBASES_SERVER_PORT} # Assuming a different port to avoid conflict with legalCase (8081)
+  port: ${LEGALBASES_SERVER_PORT}
 spring:
   cloud:
     compatibility-verifier:
@@ -32,7 +32,8 @@ aws:
     region: us-east-1
     bucketname: normatives
 
-
+# datos.gov.co client is deprecated (see DatosGovCoFeignClient); logging kept for the
+# remaining callers during the migration to legaltech-tools.
 logging:
   level:
     com.tys.legalbases.infrastructure.external.DatosGovCoFeignClient: DEBUG

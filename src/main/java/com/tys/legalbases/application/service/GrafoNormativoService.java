@@ -18,7 +18,11 @@ import java.util.Set;
  * Grafo de fuentes del derecho. Regla central: crear una arista de
  * deroga/modifica/condiciona actualiza automáticamente la vigencia del nodo
  * destino — la vigencia nunca se edita a mano, la produce el grafo.
+ *
+ * @deprecated Replaced by the case-law/precedent domain ({@link com.tys.legalbases.application.service.CaseLawService}).
+ * Kept for binary compatibility during the migration; do not add new usages.
  */
+@Deprecated(since = "normative-graph-cleanup", forRemoval = true)
 @Slf4j
 @Service
 @RequiredArgsConstructor

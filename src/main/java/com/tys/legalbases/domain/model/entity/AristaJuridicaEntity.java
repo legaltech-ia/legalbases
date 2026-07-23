@@ -9,7 +9,11 @@ import java.time.LocalDate;
 /**
  * Arista del grafo: "origen [relacion] destino".
  * Ej: sentencia C-282/2017 [condiciona] Ley 1801 art. 27.
+ *
+ * @deprecated Replaced by the case-law/precedent domain ({@link com.tys.legalbases.application.service.CaseLawService}).
+ * Kept for binary compatibility during the migration; do not add new usages.
  */
+@Deprecated(since = "normative-graph-cleanup", forRemoval = true)
 @Entity
 @Table(name = "aristas_juridicas", uniqueConstraints = {
         @UniqueConstraint(name = "uk_arista", columnNames = {"origen_id", "destino_id", "relacion"})

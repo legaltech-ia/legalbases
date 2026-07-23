@@ -8,6 +8,11 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * @deprecated Replaced by the case-law/precedent domain ({@link com.tys.legalbases.application.service.CaseLawService}).
+ * Kept for binary compatibility during the migration; do not add new usages.
+ */
+@Deprecated(since = "normative-graph-cleanup", forRemoval = true)
 public interface NodoJuridicoRepository extends JpaRepository<NodoJuridicoEntity, Long> {
 
     Optional<NodoJuridicoEntity> findByReferenciaIgnoreCase(String referencia);

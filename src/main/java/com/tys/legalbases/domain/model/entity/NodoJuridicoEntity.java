@@ -8,7 +8,11 @@ import lombok.Setter;
  * Nodo del grafo de fuentes del derecho: una ley, un artículo, un decreto,
  * una sentencia o un concepto. La vigencia vive aquí y es la que consultan
  * los agentes antes de citar cualquier norma.
+ *
+ * @deprecated Replaced by the case-law/precedent domain ({@link com.tys.legalbases.application.service.CaseLawService}).
+ * Kept for binary compatibility during the migration; do not add new usages.
  */
+@Deprecated(since = "normative-graph-cleanup", forRemoval = true)
 @Entity
 @Table(name = "nodos_juridicos", uniqueConstraints = {
         @UniqueConstraint(name = "uk_nodo_referencia", columnNames = "referencia")

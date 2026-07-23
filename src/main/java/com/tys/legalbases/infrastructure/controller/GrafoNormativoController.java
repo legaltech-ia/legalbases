@@ -15,7 +15,11 @@ import java.util.Map;
 /**
  * Grafo de fuentes del derecho. Consumidores: el agente curador (escritura)
  * y el retrieval de los agentes (lectura de vigencia / norma enriquecida).
+ *
+ * @deprecated Replaced by the case-law/precedent domain ({@link com.tys.legalbases.application.service.CaseLawService}).
+ * Kept for binary compatibility during the migration; do not add new usages.
  */
+@Deprecated(since = "normative-graph-cleanup", forRemoval = true)
 @RestController
 @RequestMapping(AppConstants.API_NATIONAL_NORMS_BASE_PATH + "/grafo")
 @RequiredArgsConstructor
