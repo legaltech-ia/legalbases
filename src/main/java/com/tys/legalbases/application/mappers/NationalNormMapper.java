@@ -22,6 +22,9 @@ public interface NationalNormMapper {
     @Named("toDetailDto")
     LegalBaseDTO toDetailDto(NationalNormEntity entity);
 
+    // Las notas se derivan del content: no hay columna, asi que no pueden desincronizarse.
+    @Mapping(target = "sourceNotes",
+            expression = "java(com.tys.legalbases.domain.model.ArticleSourceNotes.in(entity.getContent()))")
     NationalNormArticleDTO toArticleDto(ArticleEntity entity);
 
     @Mapping(target = "articles", ignore = true)
