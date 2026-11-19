@@ -9,16 +9,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * La fuente oficial mete sus notas de vigencia dentro de la prosa del artículo, y el
- * modelo las lee como si fueran la norma. Medido sobre el corpus del host el 19 nov 2026:
- * 92 de los 332 artículos traen nota, 167 notas en total, de siete clases; el artículo
- * 134 trae trece y el 140 once.
- *
- * <p>El daño ya se observó, y no fue donde se esperaba: el fallo del 19 nov escribió del
- * art. 220 que «esta sentencia fue declarada ejecutoria con excepción de cierta
- * expresión». Su nota es {@code (Declarado EXEQUIBLE, con excepción de la expresión
- * subrayada, ...)} — una nota EXEQUIBLE, no INEXEQUIBLE—, así que un extractor que solo
- * mirara la inexequibilidad no habría arreglado nada. De ahí que se clasifiquen las siete.
+ * Los valores de estas pruebas son verbatim del corpus del host: 99 de los 332 artículos
+ * traen nota, 183 notas de siete clases, y el artículo 134 trae trece. El porqué está en
+ * el javadoc de {@link ArticleSourceNotes}.
  */
 class ArticleSourceNotesTest {
 
@@ -124,6 +117,40 @@ class ArticleSourceNotesTest {
         assertThat(ArticleSourceNotes.in("Texto. (Declarado INEXEQUIBLE, con excepción del "
                 + "parágrafo 1, mediante Sentencia de la Corte Constitucional C-223 de 2017)")
                 .getFirst().kind()).isEqualTo(NoteKind.NOT_IN_FORCE);
+    }
+
+    /**
+     * El Decreto 555 de 2017 es el de yerratas de la Ley 1801 y corrige quince artículos,
+     * uno de ellos el 140 —el que cita el fallo del piloto—. Una corrección de la fuente
+     * es una nota sobre la norma, igual que una modificación: si no se reconoce, se queda
+     * dentro del texto y el defecto sobrevive donde más importa.
+     */
+    @Test
+    void aCorrectionByAnotherNormIsAnAmendment() {
+        SourceNote note = ArticleSourceNotes.in(
+                "Texto. (Corregido por el Art. 11 del Decreto 555 de 2017)").getFirst();
+        assertThat(note.kind()).isEqualTo(NoteKind.AMENDED);
+        assertThat(note.reference()).isEqualTo("decreto 555 de 2017");
+    }
+
+    /** "Corregidor" es un funcionario y aparece 19 veces: no puede disparar la corrección. */
+    @Test
+    void theCorregidorOfficialIsNotACorrectionNote() {
+        assertThat(ArticleSourceNotes.in(
+                "El alcalde o su delegado (el Corregidor del municipio) conocera del caso."))
+                .isEmpty();
+    }
+
+    /**
+     * El erratón simétrico del de la fuente: si se tolera "EXEQUBILE" hay que tolerar
+     * "INEXEQUBILE", o una norma tumbada se lee como vigente —el único error de
+     * clasificación que puede anular un fallo firmado—.
+     */
+    @Test
+    void aTransposedInexequibleIsNeverReadAsUpheld() {
+        assertThat(ArticleSourceNotes.in("Texto. (Declarado INEXEQUBILE mediante Sentencia "
+                + "de la Corte Constitucional C-223 de 2017)").getFirst().kind())
+                .isEqualTo(NoteKind.NOT_IN_FORCE);
     }
 
     /** Review Focus 3: el art. 134 trae trece; salen todas y en orden. */

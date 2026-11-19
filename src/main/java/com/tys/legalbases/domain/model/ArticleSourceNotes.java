@@ -38,7 +38,7 @@ public final class ArticleSourceNotes {
 
     /** El ámbito es lo que va delante del verbo que declara el efecto. */
     private static final Pattern SCOPE_END = Pattern.compile(
-            "\\b(declarad[oa]s?|modificad[oa]s?|adicionad[oa]s?|derogad[oa]s?)\\b",
+            "\\b(declarad[oa]s?|modificad[oa]s?|adicionad[oa]s?|derogad[oa]s?|corregid[oa]s?)\\b",
             Pattern.CASE_INSENSITIVE);
 
     private record Rule(Predicate<String> matches, NoteKind kind) {}
@@ -46,7 +46,7 @@ public final class ArticleSourceNotes {
     /** El orden manda: "EXEQUIBLE, con excepción" no es una nota EXEQUIBLE. */
     private static final List<Rule> RULES = List.of(
             new Rule(upper -> upper.contains("EXCEPCI") && upholds(upper), NoteKind.UPHELD_EXCEPT),
-            new Rule(upper -> upper.contains("INEXEQUIBLE"), NoteKind.NOT_IN_FORCE),
+            new Rule(ArticleSourceNotes::strikes, NoteKind.NOT_IN_FORCE),
             new Rule(upper -> upper.contains("CONDICIONALMENTE"), NoteKind.CONDITIONED),
             new Rule(upper -> upper.contains("INHIBID"), NoteKind.NO_RULING),
             new Rule(ArticleSourceNotes::upholds, NoteKind.UPHELD),
@@ -82,14 +82,21 @@ public final class ArticleSourceNotes {
         return RULES.stream().filter(rule -> rule.matches().test(upper)).map(Rule::kind).findFirst();
     }
 
-    /** "EXEQUBILE" es un erratón de la fuente, en el art. 205; perderlo deja la nota dentro de la norma. */
+    /** "EXEQUBILE" es un erratón de la fuente, en el art. 205: las dos grafías van juntas. */
+    private static boolean strikes(String upper) {
+        return upper.contains("INEXEQUIBLE") || upper.contains("INEXEQUBILE");
+    }
+
+    /** Tolerar la grafía solo del lado que confirma dejaría leer como vigente lo tumbado. */
     private static boolean upholds(String upper) {
-        return !upper.contains("INEXEQUIBLE")
+        return !strikes(upper)
                 && (upper.contains("EXEQUIBLE") || upper.contains("EXEQUBILE"));
     }
 
+    // "CORREGIDO POR" va anclado: "Corregidor" es un funcionario y sale 19 veces en el corpus.
     private static boolean amends(String upper) {
-        return upper.contains("MODIFICAD") || upper.contains("ADICIONAD") || upper.contains("DEROGAD");
+        return upper.contains("MODIFICAD") || upper.contains("ADICIONAD")
+                || upper.contains("DEROGAD") || upper.contains("CORREGIDO POR");
     }
 
     private static String scopeOf(String inner) {

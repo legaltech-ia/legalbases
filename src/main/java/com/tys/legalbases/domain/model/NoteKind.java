@@ -2,12 +2,12 @@ package com.tys.legalbases.domain.model;
 
 /**
  * El efecto que declara una nota de la fuente oficial. Las siete clases son las que
- * aparecen de verdad en el corpus, contadas el 19 nov 2026 sobre la Ley 1801 y el
- * Decreto 768: 50 {@code UPHELD}, 49 {@code AMENDED}, 36 {@code NOT_IN_FORCE}, 25
- * {@code SEE_RULING}, 4 {@code CONDITIONED}, 2 {@code UPHELD_EXCEPT}, 1 {@code NO_RULING}.
+ * aparecen de verdad en el corpus, medidas con este parser el 19 nov 2026 sobre la Ley
+ * 1801 y el Decreto 768 —99 artículos con nota, 183 notas—: 65 {@code AMENDED}, 51
+ * {@code UPHELD}, 36 {@code NOT_IN_FORCE}, 24 {@code SEE_RULING}, 4 {@code CONDITIONED},
+ * 2 {@code UPHELD_EXCEPT} y 1 {@code NO_RULING}.
  *
- * <p>No es una taxonomía inventada ni ampliable a gusto: cada valor existe porque cambia
- * lo que el modelo puede citar del artículo.
+ * <p>Cada valor existe porque cambia lo que el modelo puede citar del artículo.
  */
 public enum NoteKind {
 
