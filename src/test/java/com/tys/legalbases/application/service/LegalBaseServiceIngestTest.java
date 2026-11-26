@@ -54,7 +54,7 @@ class LegalBaseServiceIngestTest {
 
     private static LegalBaseDTO conArticulado(NationalNormArticleDTO... articulos) {
         return new LegalBaseDTO(null, TITULO, null, "Decreto", null, null, List.of(articulos),
-                null, null, null, null, null, null, null, null, null);
+                null, null, null, null, null, null, null, null, null, null);
     }
 
     private static NationalNormEntity registradaSinArticulado() {

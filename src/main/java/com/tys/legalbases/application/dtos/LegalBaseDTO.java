@@ -19,5 +19,11 @@ public record LegalBaseDTO(
     String vigencia,
     String entidad,
     String materia,
-    String articulos
+    String articulos,
+    // Al final: el orden posicional de lo que ya existia no se mueve. Nulo al
+    // ingerir significa PENDIENTE_VALIDACION, que es lo unico honesto para lo que
+    // entra por esa puerta. La autoridad del enumerado es
+    // co.legaltech.conocimiento.ValidationStatus; aqui viaja como texto porque este
+    // modulo no depende de plataforma.
+    String validationStatus
 ) {}

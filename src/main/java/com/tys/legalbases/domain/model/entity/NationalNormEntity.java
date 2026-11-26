@@ -48,6 +48,15 @@ public class NationalNormEntity {
     @Column(name = "sector", length = 100)
     private String sector;
 
+    /**
+     * Estado de validacion juridica del pasaje. Texto y no enumerado de Java: la
+     * autoridad es {@code co.legaltech.conocimiento.ValidationStatus} y este
+     * modulo no depende de plataforma. La guarda de valores vive en
+     * {@code LegalBaseService}, que es quien recibe la ingesta.
+     */
+    @Column(name = "validation_status", length = 32)
+    private String validationStatus;
+
     @Column(name = "subtipo", length = 100)
     private String subtipo;
 

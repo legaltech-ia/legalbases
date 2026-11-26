@@ -91,8 +91,36 @@ public class LegalBaseService {
         return nationalNormMapper.toDetailDtoList(nationalNormRepository.findAllWithArticles());
     }
 
+    /**
+     * La puerta de ingesta. Lo que entra por aqui <b>no lo ha firmado nadie</b>: el
+     * pasaje existe y su texto es el que publica la fuente, asi que entra como
+     * {@code PENDIENTE_VALIDACION} y por aqui no se puede entrar como validado, ni
+     * pidiendolo. Validar es un acto de un abogado, no de una llamada HTTP.
+     */
     public IngestResult ingestFromDto(LegalBaseDTO data) {
-        return ingest(data, entity -> { });
+        String status = ingestableStatus(data.validationStatus());
+        return ingest(data, entity -> entity.setValidationStatus(status));
+    }
+
+    /**
+     * Los valores del enumerado de plataforma ({@code ValidationStatus}), menos el
+     * que esta puerta no otorga. Texto y no enumerado porque este modulo no depende
+     * de plataforma; la lista esta en un solo sitio y su guarda, aqui.
+     */
+    private static final String PENDING_VALIDATION = "PENDIENTE_VALIDACION";
+    private static final Set<String> INGESTABLE_STATUSES = Set.of(PENDING_VALIDATION, "INFERIDO");
+
+    private static String ingestableStatus(String declared) {
+        return Optional.ofNullable(declared)
+                .filter(status -> !status.isBlank())
+                .map(status -> INGESTABLE_STATUSES.stream()
+                        .filter(allowed -> allowed.equalsIgnoreCase(status.trim()))
+                        .findFirst()
+                        .orElseThrow(() -> new IllegalArgumentException(
+                                "Estado de validacion no ingerible: '" + status.trim()
+                                        + "'. Por esta puerta solo entra " + INGESTABLE_STATUSES
+                                        + ": lo que se ingiere no lo ha firmado nadie.")))
+                .orElse(PENDING_VALIDATION);
     }
 
     private IngestResult ingest(LegalBaseDTO data, Consumer<NationalNormEntity> enrich) {
