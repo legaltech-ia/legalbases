@@ -22,11 +22,9 @@ public class VectorStoreConfig {
         return PgVectorStore.builder(jdbcTemplate, embeddingModel)
                 .vectorTableName("okf_concepts_embeddings")
                 .dimensions(1024)
-                // Sin DDL: la tabla ya existe y hoy legal tambien tiene su bean sobre ella.
+                // Sin DDL: la tabla la declara V4__okf_concepts_embeddings.sql.
                 // CREATE EXTENSION / CREATE TABLE / CREATE INDEX sin cualificar y en paralelo
                 // no son seguras en Postgres, y en la demo los dos servicios arrancan juntos.
-                // Cuando la Tarea 4 le quite el bean a legal, la tabla se queda sin nadie que
-                // la cree: ahi hace falta una migracion que la declare.
                 .initializeSchema(false)
                 .build();
     }

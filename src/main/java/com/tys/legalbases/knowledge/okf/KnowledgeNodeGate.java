@@ -9,9 +9,14 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 /**
- * Single choke point between AI pipelines and the knowledge graph: enforces
- * the ia_enabled flag before any LLM call and supplies the node's body as
- * prompt context when allowed.
+ * El cuerpo del nodo rector, para que viaje con el contexto OKF que este servicio sirve.
+ *
+ * <p><b>Esta NO es la compuerta que decide si se llama al modelo.</b> Esa manda en
+ * {@code legal}, que es donde se hace la llamada (decision de la Tarea 4, 27 nov 2026):
+ * preguntarla por HTTP metia un salto de red entre el permiso y el uso. Lo que es de aqui
+ * es filtrar {@code ia_enabled} en lo que devuelve la busqueda semantica, y eso es la
+ * Tarea 9: hasta entonces {@link #requireIaEnabled} se queda <b>sin llamador</b>, puesto
+ * para ella y no para nadie mas.
  */
 @Service
 @RequiredArgsConstructor

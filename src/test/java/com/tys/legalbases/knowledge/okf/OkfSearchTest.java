@@ -62,6 +62,48 @@ class OkfSearchTest {
                 .allSatisfy(filter -> assertThat(filter).contains("brain").contains(BRAIN));
     }
 
+    /**
+     * El rol se pide POR TIPO y no por parecido. Un nodo de configuración no se parece al
+     * relato de un expediente, así que la búsqueda por similitud no lo traía nunca:
+     * medido en vivo, {@code okfChunks=0} en todas las corridas, y el analizador redactaba
+     * sin saber bajo qué rol lo hacía.
+     *
+     * <p>Vino de {@code OkfContextResolverTest} de legal, que murió con la mudanza del
+     * almacén vectorial. La regla sigue viva en {@code TIPOS_DE_IDENTIDAD}; esto es lo que
+     * la sujeta.
+     */
+    @Test
+    void theProfessionalRoleIsAskedForByTypeAndNotByResemblance() {
+        answerWith(filter -> node("rol", "Inspector de Policía"));
+
+        resolver.search(new OkfSearchRequest("los hechos del expediente", BRAIN, null, OkfSearchScope.CASE));
+
+        assertThat(nodeTypesAsked())
+                .as("la identidad se pide por tipo; por parecido no entra nunca")
+                .contains("rol");
+    }
+
+    /**
+     * Y nada más de identidad. {@code oficina-config} son datos de plantilla que calcula el
+     * código --municipio, membrete, cargo, días de término-- y traerlos costaba 4.224
+     * caracteres por petición además de meter la configuración de OTRAS oficinas, con sus
+     * propias tablas de plazos: la peor contaminación posible para un fallo, porque el
+     * término es lo único que no puede salir mal. El nodo {@code brain} son 32 caracteres
+     * con el nombre del área, que la persona del prompt ya dice.
+     */
+    @Test
+    void noOtherIdentityNodeIsSentToTheModel() {
+        answerWith(filter -> node("rol", "Inspector de Policía"));
+
+        resolver.search(new OkfSearchRequest("los hechos del expediente", BRAIN, null, OkfSearchScope.CASE));
+        resolver.search(new OkfSearchRequest("qué hago", BRAIN, null, OkfSearchScope.GENERAL_CHAT));
+
+        assertThat(nodeTypesAsked())
+                .as("ni la configuracion de oficina ni el nodo de cerebro viajan al modelo")
+                .isNotEmpty()
+                .doesNotContain("oficina-config", "brain");
+    }
+
     @Test
     void theGoverningNodeTravelsWithTheCaseContext() {
         Document procedure = node("procedimiento", "El comparendo impugnado se tramita de oficio");
@@ -131,6 +173,25 @@ class OkfSearchTest {
             return List.of(byFilter.apply(filter));
         });
     }
+
+    /**
+     * Los tipos de nodo que se pidieron, leidos de los filtros. Un filtro nulo --el barrido
+     * del corpus entero-- no pide ningun tipo y no entra.
+     *
+     * <p>Se lee del {@code toString} de la expresion de Spring AI, que es su forma interna:
+     * si cambia, la lista sale vacia y las dos pruebas se ponen rojas nombrandolo, que es
+     * justo lo que tiene que pasar en vez de quedarse verdes sin medir nada.
+     */
+    private List<String> nodeTypesAsked() {
+        return askedFilters.stream()
+                .filter(java.util.Objects::nonNull)
+                .map(TYPE_ASKED::matcher)
+                .flatMap(matcher -> matcher.results().map(found -> found.group(1)))
+                .toList();
+    }
+
+    private static final java.util.regex.Pattern TYPE_ASKED = java.util.regex.Pattern.compile(
+            "Key\\[key=type], right=Value\\[value=([^\\]]+)]");
 
     private static Document node(String type, String text) {
         return Document.builder()
