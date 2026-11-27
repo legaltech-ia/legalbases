@@ -71,6 +71,67 @@ class KnowledgeNodeMigrationTest {
         assertThat(tables).isEqualTo(1);
     }
 
+    /**
+     * El almacen de conceptos OKF lo declara una migracion, y no el arranque de un
+     * servicio.
+     *
+     * <p>Hasta el 27 nov 2026 lo creaba el {@code initializeSchema(true)} de `legal`. Al
+     * dejar `legal` de buscar el OKF, ese bean se queda sin DDL y <b>nadie</b> crearia la
+     * tabla: en un entorno nuevo el almacen se quedaria a cero y el unico aviso seria el
+     * {@code log.error} del barrido. Vive en {@code public} --el esquema que
+     * {@code PgVectorStore} asume-- y no en {@code legal_bases}, asi que se comprueba por
+     * su nombre cualificado.
+     */
+    @Test
+    void theOkfEmbeddingsTableIsDeclaredByAMigrationAndNotByAServiceStartup() {
+        Integer tables = jdbcTemplate.queryForObject("""
+                SELECT count(*) FROM information_schema.tables
+                 WHERE table_schema = 'public' AND table_name = 'okf_concepts_embeddings'
+                """, Integer.class);
+
+        assertThat(tables).as("public.okf_concepts_embeddings no existe: nadie la crea").isEqualTo(1);
+    }
+
+    /**
+     * Y con la dimension que embebe Titan. Un {@code vector(n)} distinto no da un error de
+     * tipos al arrancar: lo da en el primer INSERT, cerebro a cerebro, dentro del
+     * {@code Advisory} del barrido, que lo registra como WARN y deja el servicio verde con
+     * la tabla vacia.
+     */
+    @Test
+    void theEmbeddingColumnHolds1024Dimensions() {
+        // Tipo y dimension por separado: `format_type` cualifica o no segun el search_path
+        // de quien pregunta, y eso no es lo que se mide.
+        assertThat(jdbcTemplate.queryForMap("""
+                SELECT t.typname AS tipo, a.atttypmod AS dimensiones
+                  FROM pg_attribute a
+                  JOIN pg_class c ON c.oid = a.attrelid
+                  JOIN pg_namespace n ON n.oid = c.relnamespace
+                  JOIN pg_type t ON t.oid = a.atttypid
+                 WHERE n.nspname = 'public' AND c.relname = 'okf_concepts_embeddings'
+                   AND a.attname = 'embedding'
+                """))
+                .containsEntry("tipo", "vector")
+                .containsEntry("dimensiones", 1024);
+    }
+
+    /**
+     * Y se puede volver a correr sobre una base donde ya existe sin tocar una fila, que es
+     * el caso real: la tabla lleva meses con los embeddings de once cerebros dentro.
+     */
+    @Test
+    void declaringTheOkfEmbeddingsTableTwiceKeepsItsRows() throws IOException {
+        jdbcTemplate.update("""
+                INSERT INTO public.okf_concepts_embeddings (content, metadata, embedding)
+                VALUES ('procedimiento del despacho', '{}'::json, ?::public.vector)
+                """, "[" + "0,".repeat(1023) + "0]");
+
+        jdbcTemplate.execute(migrationSql("V4__okf_concepts_embeddings.sql"));
+
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM public.okf_concepts_embeddings", Integer.class)).isEqualTo(1);
+    }
+
     /** Varias oficinas tienen el mismo concepto: la clave es el par, no el concepto solo. */
     @Test
     void twoOfficesCanHoldTheSameConceptId() {
@@ -196,7 +257,11 @@ class KnowledgeNodeMigrationTest {
     }
 
     private static String copyMigrationSql() throws IOException {
-        ClassPathResource migration = new ClassPathResource("db/migration/V3__copy_inspector_overrides.sql");
+        return migrationSql("V3__copy_inspector_overrides.sql");
+    }
+
+    private static String migrationSql(String fileName) throws IOException {
+        ClassPathResource migration = new ClassPathResource("db/migration/" + fileName);
         return FileCopyUtils.copyToString(
                 new InputStreamReader(migration.getInputStream(), StandardCharsets.UTF_8));
     }
