@@ -15,8 +15,11 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  *
  * <p>Llevaba rojo con {@code claims to not accept jdbcUrl,
  * ${LEGALBASES_SPRING_DATASOURCE_URL}} —un placeholder sin resolver, no «pide
- * Docker»—. Ahora levanta el suyo. Con {@code ddl-auto: update} el arranque
- * tambien crea el esquema, asi que esto comprueba que la entidad es creable.
+ * Docker»—. Ahora levanta el suyo. Con {@code ddl-auto: validate} el esquema lo
+ * monta Flyway, asi que esto es lo unico que comprueba que las migraciones describen
+ * todas las entidades —las seis de {@code V1} mas la de nodos de {@code V2}—: una
+ * columna que la entidad declara y la migracion no tiene tumba el arranque aqui, y
+ * en ningun otro sitio.
  */
 @Testcontainers
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
@@ -29,6 +32,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 		// arranque que escribe sin cualificar, igual que en produccion lo hace
 		// currentSchema en la URL.
 		"spring.datasource.hikari.schema=legal_bases",
+		// El sync del bundle OKF no se dispara aqui: lo que se mide es que el contexto arranca.
+		"okf.sync-on-startup=false",
 })
 class LegalbasesApplicationTests {
 

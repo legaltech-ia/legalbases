@@ -4,13 +4,19 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.FileCopyUtils;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -29,6 +35,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         // default_schema solo manda en Hibernate; estas sentencias van sin cualificar,
         // igual que en produccion lo hace currentSchema en la URL.
         "spring.datasource.hikari.schema=legal_bases",
+        // El sync del bundle no se dispara aqui: llenaria la tabla de nodos reales y
+        // lo que se mide es la migracion.
+        "okf.sync-on-startup=false",
 })
 class KnowledgeNodeMigrationTest {
 
@@ -92,6 +101,90 @@ class KnowledgeNodeMigrationTest {
         String stored = jdbcTemplate.queryForObject(
                 "SELECT source_key FROM knowledge_nodes WHERE concept_id = ?", String.class, conceptId);
         assertThat(stored).isEqualTo(sourceKey);
+    }
+
+    /**
+     * Lo que {@code V3__copy_inspector_overrides.sql} tiene que traer y lo que NO.
+     *
+     * <p>Hoy la base en marcha tiene cero overrides reales, asi que una prueba del tipo
+     * «cuenta en el origen = cuenta en el destino» pasaria con 0 = 0 sin medir nada. Lo que
+     * mide es sembrar las dos formas: un override de verdad —cuatro segmentos bajo
+     * {@code formatos/}— y un fichero del bundle que el selector del plan si capturaba
+     * ({@code formatos/README.md}). Ese segundo si se copiara, legalbases escribiria la misma
+     * fila otra vez al sincronizar el bundle y {@code findBySourceKey} reventaria al leer.
+     */
+    @Test
+    void theInspectorOverridesSurvivedTheMove() throws IOException {
+        String override = "workspaces/inspeccion-convivencia-y-paz/instancias/17001-icp/inspectores/"
+                + "ejemplo-inspector/formatos/fallo-comparendo/index.md";
+        String bundleFile = "workspaces/inspeccion-convivencia-y-paz/instancias/17001-icp/inspectores/"
+                + "ejemplo-inspector/formatos/README.md";
+        assertThat(InspectorTemplateService.isInspectorOverride(override)).isTrue();
+        assertThat(InspectorTemplateService.isInspectorOverride(bundleFile)).isFalse();
+
+        createLegacyKnowledgeNodes();
+        insertLegacyNode("inspeccion-convivencia-y-paz", "override-concepto", override);
+        insertLegacyNode("inspeccion-convivencia-y-paz", "readme-concepto", bundleFile);
+
+        jdbcTemplate.execute(copyMigrationSql());
+
+        assertThat(copiedSourceKeys()).containsExactly(override);
+    }
+
+    /** La copia se repite sin duplicar: Flyway no la reejecuta, pero un rollback manual si. */
+    @Test
+    void copyingTwiceLeavesOneRowPerOverride() throws IOException {
+        String override = "workspaces/inspeccion-convivencia-y-paz/instancias/17001-icp/inspectores/"
+                + "otro-inspector/formatos/acta-firmeza/index.md";
+        createLegacyKnowledgeNodes();
+        insertLegacyNode("inspeccion-convivencia-y-paz", "otro-override-concepto", override);
+
+        jdbcTemplate.execute(copyMigrationSql());
+        jdbcTemplate.execute(copyMigrationSql());
+
+        assertThat(copiedSourceKeys()).containsExactly(override);
+    }
+
+    private java.util.List<String> copiedSourceKeys() {
+        return jdbcTemplate.queryForList(
+                "SELECT source_key FROM knowledge_nodes WHERE source_key LIKE 'workspaces/%/instancias/%' ORDER BY source_key",
+                String.class);
+    }
+
+    private static String copyMigrationSql() throws IOException {
+        ClassPathResource migration = new ClassPathResource("db/migration/V3__copy_inspector_overrides.sql");
+        return FileCopyUtils.copyToString(
+                new InputStreamReader(migration.getInputStream(), StandardCharsets.UTF_8));
+    }
+
+    /** El origen tal como lo dejaron V7 y V10 de legalcase; aqui no existe hasta que se crea. */
+    private void createLegacyKnowledgeNodes() {
+        jdbcTemplate.execute("CREATE SCHEMA IF NOT EXISTS oficina_inspeccion_convivencia_paz");
+        jdbcTemplate.execute("""
+                CREATE TABLE IF NOT EXISTS oficina_inspeccion_convivencia_paz.legal_knowledge_nodes (
+                    concept_id      VARCHAR(255) PRIMARY KEY,
+                    title           VARCHAR(255) NOT NULL,
+                    concept_type    VARCHAR(50)  NOT NULL,
+                    brain_id        VARCHAR(100) NOT NULL,
+                    workspace_type  VARCHAR(100) NOT NULL,
+                    ia_enabled      BOOLEAN      NOT NULL DEFAULT FALSE,
+                    last_verified   DATE,
+                    version         VARCHAR(10),
+                    metadata_config JSONB        NOT NULL DEFAULT '{}'::jsonb,
+                    document_body   TEXT,
+                    links_to        JSONB        NOT NULL DEFAULT '[]'::jsonb,
+                    source_key      VARCHAR(500) NOT NULL,
+                    synced_at       TIMESTAMP    NOT NULL DEFAULT now()
+                )
+                """);
+    }
+
+    private void insertLegacyNode(String workspaceType, String conceptId, String sourceKey) {
+        jdbcTemplate.update("""
+                INSERT INTO oficina_inspeccion_convivencia_paz.legal_knowledge_nodes
+                    (concept_id, title, concept_type, brain_id, workspace_type, source_key)
+                VALUES (?, 'Plantilla del inspector', 'formato', 'derecho-policia-convivencia', ?, ?)
+                """, conceptId, workspaceType, sourceKey);
     }
 
     private void insertNode(String workspaceType, String conceptId, String sourceKey) {

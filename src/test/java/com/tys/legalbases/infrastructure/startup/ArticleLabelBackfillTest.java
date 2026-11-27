@@ -14,9 +14,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * Este servicio no tiene Flyway: {@code ddl-auto: update} añade la columna y
- * no toca los datos, así que las 243 filas ya escritas se quedaban con la
- * fuente de verdad en nulo. El relleno es la migración de datos que falta.
+ * Cuando se escribió esto el servicio no tenía Flyway: {@code ddl-auto: update}
+ * añadía la columna y no tocaba los datos, así que las 243 filas ya escritas se
+ * quedaban con la fuente de verdad en nulo. El relleno es esa migración de datos.
  */
 @ExtendWith(MockitoExtension.class)
 class ArticleLabelBackfillTest {
