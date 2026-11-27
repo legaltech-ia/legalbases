@@ -32,6 +32,12 @@ spring:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         default_schema: legal_bases
+legalbases:
+  # La puerta de ServiceIdentityFilter. Vacia NO abre: sin token configurado este servicio
+  # rechaza todo, para que un despliegue sin configurar no quede abierto en silencio.
+  service-identity:
+    token: ${LEGALBASES_SERVICE_IDENTITY_TOKEN:}
+
 okf:
   bundles-dir: ${OKF_BUNDLES_DIR:../okf-bundles}
   # Sin esto la tabla de nodos arranca vacia y /api/template-resolution devuelve [].
