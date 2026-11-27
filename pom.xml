@@ -47,6 +47,16 @@
 			<scope>runtime</scope>
 		</dependency>
 
+		<!-- El esquema deja de moverlo `ddl-auto`: una tabla que guardara la
+		     instruccion que gobierna al agente no se crea sola. -->
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-core</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-database-postgresql</artifactId>
+		</dependency>
 
 		<dependency>
 			<groupId>org.projectlombok</groupId>
