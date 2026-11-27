@@ -36,9 +36,27 @@ okf:
   bundles-dir: ${OKF_BUNDLES_DIR:../okf-bundles}
   # Sin esto la tabla de nodos arranca vacia y /api/template-resolution devuelve [].
   sync-on-startup: ${OKF_SYNC_ON_STARTUP:true}
+
+# Arma el barrido de embeddings del OKF (ApplicationReady + cron de las 3:00).
+# Por variable de entorno para que un entorno sin Bedrock arranque sin tocarlo.
+sync-vector-enabled: ${SYNC_VECTOR_ENABLED:true}
+
+legal:
+  # Modelo de embeddings del RAG: 'titan' o 'cohere'. La propiedad y la variable se
+  # llaman igual que en legal, y el valor por omision es el mismo (titan), a proposito:
+  # los dos servicios escriben en public.okf_concepts_embeddings y TIENEN que embeber
+  # con el mismo modelo, o sus vectores caen en espacios distintos y no se entienden
+  # entre si. Cambiarlo en uno obliga a cambiarlo en el otro y a reindexar la tabla.
+  embedding:
+    model: ${LEGAL_EMBEDDING_MODEL:titan}
+
 aws:
   accessKey: ${LEGALBASES_AWS_ACCESSKEY}
   secretKey: ${LEGALBASES_AWS_SECRETKEY}
+  bedrock:
+    # Donde se invoca el modelo de embeddings. Es la region de Bedrock y no la de S3:
+    # los modelos permitidos no estan en las mismas cuentas ni en las mismas regiones.
+    region: ${LEGALBASES_AWS_BEDROCK_REGION:us-east-1}
   s3:
     region: us-east-1
     bucketname: normatives

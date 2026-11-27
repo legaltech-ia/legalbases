@@ -13,6 +13,7 @@ import org.springframework.util.FileCopyUtils;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.utility.DockerImageName;
 
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -43,10 +44,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 })
 class KnowledgeNodeMigrationTest {
 
+    // pgvector y no postgres a secas: el almacen de conceptos OKF arranca con
+    // CREATE EXTENSION vector, asi que una imagen sin la extension tumba el contexto.
+    private static final DockerImageName PGVECTOR = DockerImageName
+            .parse("pgvector/pgvector:pg17").asCompatibleSubstituteFor("postgres");
+
     /** El esquema lo crea el script: Flyway corre dentro de el, no lo inventa. */
     @Container
     @ServiceConnection
-    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine")
+    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>(PGVECTOR)
             .withInitScript("testcontainers-init/legal-bases-schema.sql");
 
     @Autowired

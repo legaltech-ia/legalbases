@@ -7,6 +7,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.utility.DockerImageName;
 
 /**
  * Que el contexto arranque es lo unico que ve un bean mal cableado o una columna
@@ -37,10 +38,15 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 })
 class LegalbasesApplicationTests {
 
+	// pgvector y no postgres a secas: el almacen de conceptos OKF arranca con
+	// CREATE EXTENSION vector, asi que una imagen sin la extension tumba el contexto.
+	private static final DockerImageName PGVECTOR = DockerImageName
+			.parse("pgvector/pgvector:pg17").asCompatibleSubstituteFor("postgres");
+
 	@Container
 	@ServiceConnection
 	// El esquema lo crea el script: ddl-auto crea tablas, no esquemas.
-	static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine")
+	static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>(PGVECTOR)
 			.withInitScript("testcontainers-init/legal-bases-schema.sql");
 
 	@Test
