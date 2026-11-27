@@ -1,5 +1,15 @@
 -- Copia los overrides de plantilla del inspector desde la tabla de legalcase.
 --
+-- ES UNA FOTO DE UN INSTANTE, NO LA AUTORIDAD. `InspectorTemplateController` sigue vivo en
+-- legalcase, asi que todo override que un inspector guarde DESPUES de que esto corra queda
+-- fuera de la copia. La copia se vuelve a ejecutar en el corte de la Tarea 5, antes de
+-- reapuntar el escritor, y la compuerta comprueba alli que los recuentos cuadran. Nadie debe
+-- leer este fichero y concluir que la copia ya esta resuelta.
+--
+-- Y OJO CON EL VERDE DE FLYWAY: si la guarda `to_regclass` de abajo salta —el esquema de
+-- origen no existe—, esto no copia nada y Flyway la sella igual como aplicada con exito. Cero
+-- overrides y ningun error no significa que no hubiera nada que copiar.
+--
 -- El resto de `knowledge_nodes` es un espejo del bundle y aqui se repuebla solo:
 -- `KnowledgeGraphSyncService` lo reconstruye de los ficheros. Los overrides del
 -- inspector NO: no tienen fichero detras —es justo lo que los salva del barrido— asi

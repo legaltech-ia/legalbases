@@ -19,8 +19,19 @@ import java.time.LocalDateTime;
 @Setter
 public class KnowledgeNodeEntity {
 
-    // La unicidad de la tabla es el par (workspace_type, concept_id), pero la identidad de JPA
-    // es solo el concepto: dos oficinas con el mismo concept_id se FUSIONAN, no se separan.
+    /**
+     * La unicidad de la tabla es el par (workspace_type, concept_id); la identidad de JPA es
+     * solo el concepto. El desajuste muerde por los dos lados:
+     *
+     * <p><b>Al escribir</b> por la entidad, dos oficinas con el mismo concept_id se FUSIONAN
+     * en vez de separarse — ver {@code KnowledgeNodeMigrationTest#twoOfficesSharingAConceptIdOverwriteEachOtherThroughJpa}.
+     *
+     * <p><b>Al leer</b>, si las dos filas llegan a existir —la PK las permite, y
+     * {@code V3__copy_inspector_overrides.sql} es un escritor capaz de crearlas— entonces
+     * {@code findById(conceptId)} no fusiona: lanza excepcion por resultado no unico, y se
+     * cae con ella {@code GET /api/knowledge-nodes/{conceptId}}, {@link KnowledgeNodeQueryService}
+     * y el sync entero. Ver {@code KnowledgeNodeMigrationTest#twoOfficesCanHoldTheSameConceptId}.
+     */
     @Id
     @Column(name = "concept_id", length = 255)
     private String conceptId;
