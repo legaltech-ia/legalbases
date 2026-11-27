@@ -69,15 +69,25 @@ class KnowledgeNodeMigrationTest {
     /**
      * La coordenada del override (oficina, instancia, inspector) vive dentro de
      * {@code source_key}: es la forma que reconoce {@code InspectorTemplateService} para que
-     * el barrido del bundle no pode una fila sin fichero detras. Si la columna la recorta,
-     * el barrido deja de reconocerla y la borra.
+     * el barrido del bundle no pode una fila sin fichero detras. Si la columna no da la
+     * talla, Postgres no recorta: el INSERT falla con {@code value too long} y la fila
+     * nunca llega.
+     *
+     * <p>Usa las coordenadas de una ruta de override real del bundle, no una de juguete,
+     * porque es la longitud lo que se mide: su {@code source_key} son 125 caracteres y su
+     * {@code concept_id} —el slug de esa ruta— son 116. Con la columna en 100, que es la
+     * forma que tenia legalcase antes de V10, esto revienta. Y {@code ddl-auto: validate}
+     * no compara longitudes, asi que el arranque no lo veria.
      */
     @Test
     void anInspectorOverrideKeepsItsSourceKeyShape() {
-        String conceptId = "inspeccion-primera-instancia-unica-inspector-anonimo-formato-fallo-comparendo";
-        String sourceKey = "workspaces/inspeccion-primera/instancias/instancia-unica/inspectores/"
-                + "inspector-anonimo/formatos/fallo-comparendo/index.md";
-        insertNode("inspeccion-primera", conceptId, sourceKey);
+        String conceptId = "workspaces-inspeccion-convivencia-y-paz-instancias-17001-icp-"
+                + "inspectores-ejemplo-inspector-formatos-fallo-comparendo";
+        String sourceKey = "workspaces/inspeccion-convivencia-y-paz/instancias/17001-icp/inspectores/"
+                + "ejemplo-inspector/formatos/fallo-comparendo/index.md";
+        assertThat(conceptId).hasSizeGreaterThan(100);
+
+        insertNode("inspeccion-convivencia-y-paz", conceptId, sourceKey);
 
         String stored = jdbcTemplate.queryForObject(
                 "SELECT source_key FROM knowledge_nodes WHERE concept_id = ?", String.class, conceptId);

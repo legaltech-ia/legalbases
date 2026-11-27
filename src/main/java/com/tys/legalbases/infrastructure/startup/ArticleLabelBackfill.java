@@ -12,9 +12,11 @@ import org.springframework.stereotype.Component;
  * Llena {@code article_label} en las filas escritas antes de que el campo
  * existiera.
  *
- * <p>Hace falta porque este servicio no tiene Flyway: el esquema lo mueve
- * {@code ddl-auto: update}, que añade la columna pero no toca los datos. Sin
- * esto, 243 artículos se quedan con la fuente de verdad en nulo y leyéndose
+ * <p>Hace falta porque la columna la añadió en su día {@code ddl-auto: update},
+ * que la crea pero no toca los datos. El esquema ya lo mueve Flyway, así que un
+ * relleno nuevo iría en una migración; este se queda porque las filas que
+ * arregla son anteriores a ella. Sin esto, 243 artículos se quedan con la
+ * fuente de verdad en nulo y leyéndose
  * por la proyección legada, que es media migración —y la mitad que falta
  * aparece meses después, cuando alguien confía en el campo.
  *
