@@ -80,6 +80,12 @@ public class OkfContextResolver {
 
     /** El punto de entrada del endpoint: cada alcance sabe qué camino pedir. */
     public List<Document> search(OkfSearchRequest request) {
+        // Una consulta sin texto no se queda callada: la Tarea 4 la manda desde legal, y un
+        // cableado que la pierda tiene que dejar rastro en vez de devolver vacio en silencio.
+        if (request.queryText().isEmpty()) {
+            log.warn("OKF search asked with no query text (scope {}): returning nothing",
+                    request.scopeOrCase());
+        }
         return request.scopeOrCase().resolvedBy(this, request);
     }
 
@@ -150,10 +156,24 @@ public class OkfContextResolver {
         return coincidences(request, StrictnessThreshold.OKF, "brain == '" + brainRef + "'");
     }
 
-    /** La búsqueda que legal hacía por {@code AgentProcess.checkCoincidences}, sin el salto. */
+    /**
+     * La búsqueda que legal hacía por {@code AgentProcess.checkCoincidences}, sin el salto.
+     *
+     * <p>Sin texto no se busca, y es el único sitio donde hace falta decirlo porque es el único
+     * que construye la petición. Una consulta ausente hacía estallar a Spring AI con un
+     * {@code IllegalArgumentException} sin manejar —500 con traza—; y una vacía pasaba, pagaba
+     * la invocación a Bedrock sobre la cadena vacía y con el umbral de identidad en 0.0 devolvía
+     * contexto arbitrario, que es lo que acabaría en el prompt del inspector.
+     */
     private List<Document> coincidences(OkfSearchRequest request, StrictnessThreshold threshold, String filterExpression) {
+        return request.queryText()
+                .map(query -> searchFor(query, threshold, filterExpression))
+                .orElseGet(List::of);
+    }
+
+    private List<Document> searchFor(String query, StrictnessThreshold threshold, String filterExpression) {
         SearchRequest.Builder search = SearchRequest.builder()
-                .query(request.query())
+                .query(query)
                 .topK(TOP_K)
                 .similarityThreshold(threshold.getValue());
 

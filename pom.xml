@@ -136,8 +136,9 @@
 	<dependencyManagement>
 		<dependencies>
 
-			<!-- bedrockruntime 2.36.3 pide aws-json-protocol, que el BOM del SDK no trae a
-			     esta version; es el unico artefacto de su arbol que se sube a mano. -->
+			<!-- El BOM del SDK si gestiona aws-json-protocol; lo que no hay es el artefacto
+			     2.35.10 en ~/.m2, y la construccion es offline. Es el unico de su arbol que
+			     se fija a mano. -->
 			<dependency>
 				<groupId>software.amazon.awssdk</groupId>
 				<artifactId>aws-json-protocol</artifactId>

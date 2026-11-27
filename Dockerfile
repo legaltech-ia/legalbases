@@ -8,6 +8,11 @@ WORKDIR /app
 COPY pom.xml ./
 RUN mvn dependency:go-offline
 
+# lombok.config lleva copyableAnnotations para @Qualifier; sin el, Lombok tira el
+# qualifier del constructor generado y Spring inyecta por tipo. Va despues de
+# dependency:go-offline para no invalidar la capa de dependencias.
+COPY lombok.config ./
+
 COPY src ./src
 RUN mvn package -DskipTests
 

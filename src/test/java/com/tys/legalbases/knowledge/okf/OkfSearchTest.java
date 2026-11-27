@@ -75,6 +75,25 @@ class OkfSearchTest {
         assertThat(found).containsExactly(procedure, governing);
     }
 
+    /**
+     * Sin texto no se busca, y eso incluye la cadena vacía: una consulta vacía pasaba el filtro,
+     * pagaba la invocación a Bedrock y con el umbral de identidad en 0.0 devolvía contexto
+     * arbitrario, que es lo que acabaría en el prompt del inspector.
+     */
+    @Test
+    void aQuerylessSearchNeverReachesTheStore() {
+        answerWith(filter -> node("rol", "Inspector de Policía"));
+
+        List.of(new OkfSearchRequest(null, BRAIN, null, OkfSearchScope.GENERAL_CHAT),
+                        new OkfSearchRequest("", BRAIN, null, OkfSearchScope.GENERAL_CHAT),
+                        new OkfSearchRequest("   ", BRAIN, null, OkfSearchScope.CASE))
+                .forEach(request -> assertThat(resolver.search(request))
+                        .as("consulta sin texto: %s", request)
+                        .isEmpty());
+
+        assertThat(askedFilters).as("al almacén vectorial no se le pregunta nada").isEmpty();
+    }
+
     @Test
     void theSearchEndpointAnswersWithTheConceptsAndTheirMetadata() throws Exception {
         OkfContextResolver stub = mock(OkfContextResolver.class);
@@ -88,6 +107,18 @@ class OkfSearchTest {
                 .andExpect(MockMvcResultMatchers.jsonPath("$.concepts[0].text").value("Se tramita de oficio"))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.concepts[0].metadata.type").value("procedimiento"))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.concepts[0].metadata.brain").value(BRAIN));
+    }
+
+    /** Lo que el revisor midió: sin `query`, Spring AI estallaba y el endpoint devolvía 500. */
+    @Test
+    void theSearchEndpointDoesNotBlowUpWithoutAQuery() throws Exception {
+        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(new OkfSearchController(resolver)).build();
+
+        mockMvc.perform(MockMvcRequestBuilders.post("/api/knowledge/okf/search")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"brain\":\"" + BRAIN + "\",\"scope\":\"GENERAL_CHAT\"}"))
+                .andExpect(MockMvcResultMatchers.status().isOk())
+                .andExpect(MockMvcResultMatchers.jsonPath("$.concepts").isEmpty());
     }
 
     /** El almacén contesta según el filtro pedido, y de paso lo apunta. */

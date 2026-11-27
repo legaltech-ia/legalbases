@@ -14,6 +14,11 @@ import java.util.Optional;
  */
 public record OkfSearchRequest(String query, String brain, String activeConceptId, OkfSearchScope scope) {
 
+    /** El texto con el que se busca cuando lo hay. Ausente o en blanco es lo mismo: no se busca. */
+    public Optional<String> queryText() {
+        return Optional.ofNullable(query).filter(StringUtils::hasText);
+    }
+
     public Optional<String> brainRef() {
         return Optional.ofNullable(brain).filter(StringUtils::hasText);
     }
