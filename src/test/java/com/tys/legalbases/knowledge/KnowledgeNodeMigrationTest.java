@@ -22,9 +22,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Fija la forma de {@code legal_bases.knowledge_nodes}: que Flyway la crea y que su
- * unicidad es el par oficina-concepto. Va por JDBC crudo y no por JPA porque lo que
- * se mide es la migracion, no el mapeo de una entidad.
+ * Fija la forma de {@code legal_bases.knowledge_nodes}: que Flyway la crea, que su unicidad
+ * es el par oficina-concepto y que la copia de overrides trae lo que debe. Casi todo va por
+ * JDBC crudo porque lo que se mide es la migracion, no el mapeo de una entidad; la unica
+ * excepcion es {@link #twoOfficesSharingAConceptIdOverwriteEachOtherThroughJpa()}, que mide
+ * precisamente la distancia entre lo que la tabla permite y lo que el mapeo hace con ello.
  */
 @Testcontainers
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
@@ -49,6 +51,9 @@ class KnowledgeNodeMigrationTest {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private KnowledgeNodeRepository repository;
 
     @Test
     void theKnowledgeNodesTableExistsInLegalBasesSchema() {
@@ -101,6 +106,39 @@ class KnowledgeNodeMigrationTest {
         String stored = jdbcTemplate.queryForObject(
                 "SELECT source_key FROM knowledge_nodes WHERE concept_id = ?", String.class, conceptId);
         assertThat(stored).isEqualTo(sourceKey);
+    }
+
+    /**
+     * La base permite dos oficinas con el mismo concepto; el mapeo de JPA no lo aprovecha.
+     * Las dos cosas son ciertas, y esta fija la que de verdad corre: por el camino de
+     * {@code findById(conceptId)} —el que usa {@code KnowledgeGraphSyncService} para decidir
+     * si upsertea o crea— la segunda oficina <b>sobrescribe</b> la fila de la primera en vez
+     * de añadir la suya, porque la identidad de JPA es solo {@code concept_id} y no el par.
+     *
+     * <p>Es lo contrario de lo que promete {@link #twoOfficesCanHoldTheSameConceptId()}, y por
+     * eso se escribe: hacer la identidad compuesta ({@code @IdClass}) es su propio ticket, y
+     * hasta entonces esto es el comportamiento, no el esquema. Hoy no muerde porque el
+     * {@code concept_id} de lo especifico de una oficina ya lleva la oficina dentro
+     * ({@code ws-inst-insp-key}): medidas 91 filas con 91 conceptos distintos, sin colisiones.
+     */
+    @Test
+    void twoOfficesSharingAConceptIdOverwriteEachOtherThroughJpa() {
+        String concepto = "fallo-comparendo";
+        insertNode("inspeccion-primera", concepto, "workspaces/inspeccion-primera/formatos/fallo-comparendo/index.md");
+
+        // El camino del sync: busca por concepto, encuentra la fila de la OTRA oficina y la reusa.
+        KnowledgeNodeEntity reused = repository.findById(concepto).orElseGet(KnowledgeNodeEntity::new);
+        assertThat(reused.getWorkspaceType()).isEqualTo("inspeccion-primera");
+
+        reused.setWorkspaceType("inspeccion-segunda");
+        reused.setSourceKey("workspaces/inspeccion-segunda/formatos/fallo-comparendo/index.md");
+        repository.saveAndFlush(reused);
+
+        assertThat(jdbcTemplate.queryForList(
+                "SELECT workspace_type FROM knowledge_nodes WHERE concept_id = ? ORDER BY workspace_type",
+                String.class, concepto))
+                .as("la segunda oficina sobrescribio a la primera en vez de quedar al lado")
+                .containsExactly("inspeccion-segunda");
     }
 
     /**

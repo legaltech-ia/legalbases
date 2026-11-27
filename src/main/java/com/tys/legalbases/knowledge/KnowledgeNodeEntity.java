@@ -19,6 +19,8 @@ import java.time.LocalDateTime;
 @Setter
 public class KnowledgeNodeEntity {
 
+    // La unicidad de la tabla es el par (workspace_type, concept_id), pero la identidad de JPA
+    // es solo el concepto: dos oficinas con el mismo concept_id se FUSIONAN, no se separan.
     @Id
     @Column(name = "concept_id", length = 255)
     private String conceptId;
