@@ -19,6 +19,12 @@ spring:
     username: ${LEGALBASES_SPRING_DATASOURCE_USERNAME}
     password: ${LEGALBASES_SPRING_DATASOURCE_PASSWORD}
     driver-class-name: org.postgresql.Driver
+    hikari:
+      # pgvector instala el operador `<=>` en `public`, y un operador se resuelve por
+      # search_path: sin `public` la busqueda semantica muere con
+      # "operator does not exist: public.vector <=> public.vector" (medido en vivo el 27 nov).
+      # Va aqui y no en la URL porque es una propiedad del servicio, no de un entorno.
+      connection-init-sql: SET search_path TO legal_bases, public
   flyway:
     schemas: legal_bases
     # El esquema y sus tablas ya existen, creados por el `ddl-auto: update` de antes:
