@@ -102,7 +102,8 @@ class TemplateCascadeTest {
     }
 
     private TemplateResolution resolved(String workspaceId, String instanceId, String inspectorId) {
-        return new TemplateResolutionService(repository)
+        // El catalogo no participa en la cascada de una sola clave: solo dice cuales se piden.
+        return new TemplateResolutionService(repository, new PersonalizableDocumentCatalog(repository))
                 .resolveDocument(DOC, workspaceId, instanceId, inspectorId)
                 .orElseThrow(() -> new AssertionError("La cascada no resolvio " + DOC));
     }

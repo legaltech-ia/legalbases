@@ -13,38 +13,20 @@ import java.util.stream.Stream;
 @RequiredArgsConstructor
 public class TemplateResolutionService {
 
-    /**
-     * Documentos que el despacho puede personalizar en Configuración (fixed contract list —
-     * not parsed from rol-profesional.yaml; YAGNI). NO es solo el flujo comparendo pese al
-     * nombre anterior de esta constante — reconciliado 2026-09-02 contra las plantillas OKF
-     * reales (docs/MAESTRO.md §7.8): faltaban acta-conmutacion y acta-pronto-pago, que sí
-     * tienen plantilla sistema y generador TS listos. fallo-querella queda deliberadamente
-     * fuera: usa el renderizador StructuredTemplate (usePlantilla), no el generador
-     * DocumentoLegal que esta lista asume para la vista previa — necesita su propio ítem de
-     * checklist cuando se aborde.
-     */
-    static final List<String> PERSONALIZABLE_DOCUMENT_KEYS = List.of(
-            "auto-avoca-cita-audiencia",
-            "auto-decreta-pruebas-suspende",
-            "auto-inasistencia",
-            "fallo-comparendo",
-            "declaracion-testigo",
-            "constancia-incumplimiento-pronto-pago",
-            "constancia-incumplimiento-actividad-pedagogica",
-            "acta-firmeza",
-            "acta-conmutacion",
-            "acta-pronto-pago"
-    );
-
     static final String MEMBRETE_KEY = "membrete";
     private static final String SISTEMA_PLANTILLAS_PREFIX = "rol/inspector-policia/plantillas/";
 
     private final KnowledgeNodeRepository repository;
+    private final PersonalizableDocumentCatalog personalizableDocuments;
 
-    // Sistema plantillas are expected seeded for these documentos; unresolved keys are omitted, membrete legitimately so.
+    /**
+     * Qué documentos entran lo declara el OKF, no este código — ver
+     * {@link PersonalizableDocumentCatalog}. Se espera plantilla de sistema sembrada para
+     * cada clave; las que no resuelven se omiten, y el membrete legítimamente.
+     */
     public List<TemplateResolution> resolveAll(String workspaceId, String instanceId, String inspectorId) {
         return Stream.concat(
-                        PERSONALIZABLE_DOCUMENT_KEYS.stream()
+                        personalizableDocuments.documentKeys().stream()
                                 .map(documentKey -> resolveDocument(documentKey, workspaceId, instanceId, inspectorId)),
                         Stream.of(resolveMembrete(workspaceId, instanceId, inspectorId)))
                 .flatMap(Optional::stream)
