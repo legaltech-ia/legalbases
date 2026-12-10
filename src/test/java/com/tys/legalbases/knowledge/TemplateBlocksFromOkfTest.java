@@ -174,7 +174,8 @@ class TemplateBlocksFromOkfTest {
             Map.entry("pendienteValidacion", "marca de revision del abogado"),
             Map.entry("nota", "nota para quien edita la plantilla; nunca se imprime"),
             Map.entry("nota_variante", "nota para quien edita la plantilla"),
-            Map.entry("justificacion", "las normas que sostienen el aparte, no texto"),
+            Map.entry("justificacion", "la norma que sostiene el aparte: es la cita que el "
+                    + "documento debe poder mostrar, no una nota; pendiente de llevar"),
             Map.entry("restriccion", "limite para quien redacta, no texto"),
             Map.entry("aplica_solo_si", "condicion en prosa: la decide la variante, no el parser"),
             Map.entry("historia_procesal", "guia en prosa que remite a variantes"),
@@ -184,7 +185,9 @@ class TemplateBlocksFromOkfTest {
             Map.entry("parrafos_fijos_pendientes", "cuenta de parrafos aun sin redactar"),
             Map.entry("formato_item", "formato de item de la declaracion; pendiente de llevar"),
             Map.entry("piezas", "las piezas del expediente previo; pendiente de llevar"),
-            Map.entry("variantes", "que variante del documento aplica; pendiente de llevar"),
+            Map.entry("variantes", "no es un selector: en el fallo de comparendo guarda una parte "
+                    + "resolutiva alterna completa --terminacion por inactividad, con sus ordenes y "
+                    + "sus citas--; pendiente de llevar"),
             Map.entry("variantes_rnmc", "variantes por causal RNMC; pendiente de llevar"),
             Map.entry("orden", "en prosa, en que orden se numeran las ordenes"),
             // Lo que cada slot declara de si mismo. Llevarlo cambia `slots()` de
