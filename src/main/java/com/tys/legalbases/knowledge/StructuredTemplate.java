@@ -16,7 +16,26 @@ public record StructuredTemplate(
         Header header,
         List<Section> sections,
         List<String> commonOperativeClauses,
-        Map<String, List<String>> operativeClausesBySentido) {
+        Map<String, List<String>> operativeClausesBySentido,
+        List<DataRow> dataTable,
+        List<Signature> signatures,
+        String operativeHeading,
+        String closing,
+        List<String> signatureStatements) {
+
+    /**
+     * Una fila de la tabla de datos del documento. Trae {@code slot} cuando el valor sale
+     * del expediente y {@code value} cuando es literal; {@code condition} la deja fuera
+     * cuando no aplica, como el inmueble en una querella que no versa sobre uno.
+     */
+    public record DataRow(String label, String slot, String value, String condition) {}
+
+    /**
+     * Quien firma y en calidad de que. Un auto lleva una sola firma, la del inspector; el
+     * fallo de querella lleva las de las dos partes como notificadas, porque notificar solo
+     * a quien pierde deja al otro sin constancia.
+     */
+    public record Signature(String name, String role, String kind, String condition) {}
 
     /**
      * {@code epigraphBySentido} existe porque {@code fallo-querella.yaml} declara un
@@ -47,6 +66,7 @@ public record StructuredTemplate(
     public record Section(String id, String title, String content, String guidance, boolean formulaic) {}
 
     public static StructuredTemplate empty() {
-        return new StructuredTemplate("", "", List.of(), new Header("", "", "", Map.of()), List.of(), List.of(), Map.of());
+        return new StructuredTemplate("", "", List.of(), new Header("", "", "", Map.of()),
+                List.of(), List.of(), Map.of(), List.of(), List.of(), "", "", List.of());
     }
 }
