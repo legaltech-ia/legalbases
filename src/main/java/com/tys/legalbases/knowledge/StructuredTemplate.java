@@ -18,7 +18,13 @@ public record StructuredTemplate(
         List<String> commonOperativeClauses,
         Map<String, List<String>> operativeClausesBySentido) {
 
-    public record Header(String entity, String title, String epigraph) {}
+    /**
+     * {@code epigraphBySentido} existe porque {@code fallo-querella.yaml} declara un
+     * epigrafe por sentido del fallo, como declara las ordenes por sentido. Una plantilla
+     * trae una forma o la otra, nunca las dos.
+     */
+    public record Header(String entity, String title, String epigraph,
+                         Map<String, String> epigraphBySentido) {}
 
     /**
      * Un aparte del documento.
@@ -41,6 +47,6 @@ public record StructuredTemplate(
     public record Section(String id, String title, String content, String guidance, boolean formulaic) {}
 
     public static StructuredTemplate empty() {
-        return new StructuredTemplate("", "", List.of(), new Header("", "", ""), List.of(), List.of(), Map.of());
+        return new StructuredTemplate("", "", List.of(), new Header("", "", "", Map.of()), List.of(), List.of(), Map.of());
     }
 }

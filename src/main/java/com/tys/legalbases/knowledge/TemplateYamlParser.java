@@ -13,11 +13,14 @@ import java.util.stream.Collectors;
 /**
  * Lee el YAML de una plantilla OKF sin perder su estructura.
  *
- * <p>Llego de legalcase el 27 nov 2026 <b>sin un cambio de comportamiento</b>, porque una
- * mudanza que arregla no se puede medir. Trae su defecto conocido: lee
- * {@code encabezado.epigrafe}, y {@code fallo-querella.yaml} declara
- * {@code epigrafe_por_sentido}, asi que esa plantilla sale sin epigrafe. Es su propio
- * ticket (ver CLAUDE.md), no este.
+ * <p>Las plantillas las escribe un abogado a mano, asi que un mismo campo aparece en mas de
+ * una forma: {@code resuelve} es mapa con {@code comun}/{@code por_sentido} en los fallos y
+ * lista suelta de ordenes en los autos, y el epigrafe viene suelto o por sentido del fallo.
+ * Se aceptan las dos formas de cada uno en vez de forzar una sola.
+ *
+ * <p>Ninguna lectura casa a ciegas: una forma inesperada vacia ese campo y nada mas. Hasta
+ * el 9 dic 2026 el cast fallaba, la excepcion se tragaba arriba y la plantilla entera salia
+ * vacia con 200 — tres de las catorce del bundle llegaban en blanco al BFF.
  */
 @Component
 public class TemplateYamlParser {
@@ -31,66 +34,81 @@ public class TemplateYamlParser {
                 .orElseGet(StructuredTemplate::empty);
     }
 
-    // Unparsable YAML and parsable-but-wrong-shaped YAML (e.g. "structure: texto" instead of a
-    // map) both surface as RuntimeException here — hand-written templates, wrong shape is expected.
-    @SuppressWarnings("unchecked")
+    // Solo YAML ilegible llega aqui: las formas inesperadas las absorbe cada lectura.
     private Optional<StructuredTemplate> loadAndMap(String yaml) {
         try {
-            return Optional.ofNullable((Map<String, Object>) BundleYaml.reader().load(yaml)).map(this::toTemplate);
+            return Optional.ofNullable(asMap(BundleYaml.reader().load(yaml)))
+                    .filter(root -> !root.isEmpty())
+                    .map(TemplateYamlParser::toTemplate);
         } catch (RuntimeException e) {
-            log.warn("Plantilla YAML ilegible o con forma inválida, se devuelve vacía: {}", e.getMessage());
+            log.warn("Plantilla YAML ilegible, se devuelve vacía: {}", e.getMessage());
             return Optional.empty();
         }
     }
 
-    @SuppressWarnings("unchecked")
-    private StructuredTemplate toTemplate(Map<String, Object> root) {
-        Map<String, Object> structure = (Map<String, Object>) root.getOrDefault("structure", Map.of());
-        Map<String, Object> encabezado = (Map<String, Object>) structure.getOrDefault("encabezado", Map.of());
-        Map<String, Object> resuelve = (Map<String, Object>) structure.getOrDefault("resuelve", Map.of());
+    private static StructuredTemplate toTemplate(Map<String, Object> root) {
+        Map<String, Object> structure = asMap(root.get("structure"));
+        Map<String, Object> encabezado = asMap(structure.get("encabezado"));
+        Object resuelve = structure.get("resuelve");
 
         return new StructuredTemplate(
                 text(root.get("key")),
                 text(root.get("document_type")),
-                ((List<Map<String, Object>>) root.getOrDefault("slots", List.of())).stream()
-                        .map(s -> text(s.get("key")))
-                        .filter(k -> !k.isEmpty())
+                asList(root.get("slots")).stream()
+                        .map(slot -> text(asMap(slot).get("key")))
+                        .filter(key -> !key.isEmpty())
                         .toList(),
                 new StructuredTemplate.Header(
                         text(encabezado.get("entidad")),
                         text(encabezado.get("titulo")),
-                        text(encabezado.get("epigrafe"))),
-                ((List<Map<String, Object>>) structure.getOrDefault("secciones", List.of())).stream()
-                        .map(s -> new StructuredTemplate.Section(
-                                text(s.get("id")), text(s.get("titulo")),
-                                text(s.get("contenido")), text(s.get("redaccion")),
-                                Boolean.TRUE.equals(s.get("formulaico"))))
+                        text(encabezado.get("epigrafe")),
+                        epigraphsBySentido(encabezado)),
+                asList(structure.get("secciones")).stream()
+                        .map(TemplateYamlParser::section)
                         .toList(),
-                ((List<Map<String, Object>>) resuelve.getOrDefault("comun", List.of())).stream()
-                        .map(o -> text(o.get("texto")))
-                        .filter(t -> !t.isEmpty())
-                        .toList(),
-                operativeClausesBySentido(resuelve));
+                operativeClauses(resuelve instanceof List ? resuelve : asMap(resuelve).get("comun")),
+                operativeClausesBySentido(asMap(resuelve).get("por_sentido")));
     }
 
-    /**
-     * `resuelve.por_sentido` en YAML: un mapa sentido -> lista de órdenes. Cada
-     * orden es o bien un string suelto (frecuente por los anchors `&rnmc`/`*rnmc`
-     * que comparten texto entre sentidos) o un mapa `{texto: ...}` como en
-     * `comun`. Se aceptan las dos formas en vez de forzar una sola.
-     */
-    @SuppressWarnings("unchecked")
-    private Map<String, List<String>> operativeClausesBySentido(Map<String, Object> resuelve) {
-        Map<String, Object> porSentido = (Map<String, Object>) resuelve.getOrDefault("por_sentido", Map.of());
-        return porSentido.entrySet().stream()
+    private static StructuredTemplate.Section section(Object raw) {
+        Map<String, Object> seccion = asMap(raw);
+        return new StructuredTemplate.Section(
+                text(seccion.get("id")), text(seccion.get("titulo")),
+                text(seccion.get("contenido")), text(seccion.get("redaccion")),
+                Boolean.TRUE.equals(seccion.get("formulaico")));
+    }
+
+    /** Cada orden es un string suelto —frecuente por los anchors `&rnmc`— o un `{texto: ...}`. */
+    private static List<String> operativeClauses(Object orders) {
+        return asList(orders).stream()
+                .map(order -> order instanceof Map ? text(asMap(order).get("texto")) : text(order))
+                .filter(order -> !order.isEmpty())
+                .toList();
+    }
+
+    private static Map<String, List<String>> operativeClausesBySentido(Object porSentido) {
+        return bySentido(porSentido, value -> operativeClauses(value));
+    }
+
+    private static Map<String, String> epigraphsBySentido(Map<String, Object> encabezado) {
+        return bySentido(encabezado.get("epigrafe_por_sentido"), TemplateYamlParser::text);
+    }
+
+    private static <T> Map<String, T> bySentido(Object raw, java.util.function.Function<Object, T> read) {
+        return asMap(raw).entrySet().stream()
                 .collect(Collectors.toMap(
-                        Map.Entry::getKey,
-                        e -> ((List<Object>) e.getValue()).stream()
-                                .map(o -> o instanceof Map ? text(((Map<?, ?>) o).get("texto")) : text(o))
-                                .filter(t -> !t.isEmpty())
-                                .toList(),
-                        (a, b) -> a,
-                        LinkedHashMap::new));
+                        Map.Entry::getKey, entry -> read.apply(entry.getValue()),
+                        (first, second) -> first, LinkedHashMap::new));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> asMap(Object value) {
+        return value instanceof Map ? (Map<String, Object>) value : Map.of();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Object> asList(Object value) {
+        return value instanceof List ? (List<Object>) value : List.of();
     }
 
     private static String text(Object value) {
