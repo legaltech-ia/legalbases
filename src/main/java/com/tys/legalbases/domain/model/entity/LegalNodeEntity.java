@@ -45,4 +45,8 @@ public class LegalNodeEntity {
     /** Optional link to the norm registered in national_norms. */
     @Column(name = "national_norm_id")
     private Long nationalNormId;
+
+    /** La designacion del articulo cuando el nodo es uno: "27", "205", "264A". Nula en una ley. */
+    @Column(name = "article_label", length = 50)
+    private String articleLabel;
 }

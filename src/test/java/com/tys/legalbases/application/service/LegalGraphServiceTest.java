@@ -2,6 +2,7 @@ package com.tys.legalbases.application.service;
 
 import com.tys.legalbases.application.dtos.LegalGraphDTOs.EdgeRequest;
 import com.tys.legalbases.application.dtos.LegalGraphDTOs.NodeRequest;
+import com.tys.legalbases.application.dtos.LegalGraphDTOs.NodeResponse;
 import com.tys.legalbases.domain.model.entity.LegalNodeEntity;
 import com.tys.legalbases.domain.model.repository.LegalEdgeRepository;
 import com.tys.legalbases.domain.model.repository.LegalNodeRepository;
@@ -46,7 +47,7 @@ class LegalGraphServiceTest {
     @Test
     void createNodeRejectsAnUnknownType() {
         assertThatThrownBy(() -> graphService.createNode(
-                new NodeRequest("reglamento", "X", null, null, null, null)))
+                new NodeRequest("reglamento", "X", null, null, null, null, null)))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -56,7 +57,7 @@ class LegalGraphServiceTest {
         when(nodeRepository.findByReferenceIgnoreCase("Ley 1801 de 2016")).thenReturn(Optional.of(existing));
         when(nodeRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        graphService.createNode(new NodeRequest("ley", "Ley 1801 de 2016", null, null, null, null));
+        graphService.createNode(new NodeRequest("ley", "Ley 1801 de 2016", null, null, null, null, null));
 
         ArgumentCaptor<LegalNodeEntity> captor = ArgumentCaptor.forClass(LegalNodeEntity.class);
         org.mockito.Mockito.verify(nodeRepository).save(captor.capture());
@@ -154,5 +155,19 @@ class LegalGraphServiceTest {
         assertThat(enriched.node().status()).isEqualTo("modificado");
         assertThat(enriched.affectedBy()).isEmpty();
         assertThat(enriched.affects()).isEmpty();
+    }
+
+    /** El aviso de vigencia tiene que poder ser por articulo, no por ley entera. */
+    @Test
+    void createNodeGuardaLaDesignacionDelArticulo() {
+        when(nodeRepository.findByReferenceIgnoreCase("Ley 1801 de 2016, art. 205"))
+                .thenReturn(Optional.empty());
+        when(nodeRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        NodeResponse response = graphService.createNode(new NodeRequest(
+                "articulo", "Ley 1801 de 2016, art. 205", null, null, null, 1005L, "205"));
+
+        assertThat(response.articleLabel()).isEqualTo("205");
+        assertThat(response.status()).isEqualTo("vigente");
     }
 }

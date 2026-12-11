@@ -53,6 +53,7 @@ public class LegalGraphService {
         node.setCardId(request.cardId());
         node.setSourceS3(request.sourceS3());
         node.setNationalNormId(request.nationalNormId());
+        node.setArticleLabel(request.articleLabel());
         return toResponse(nodeRepository.save(node));
     }
 
@@ -141,6 +142,7 @@ public class LegalGraphService {
 
     private static NodeResponse toResponse(LegalNodeEntity node) {
         return new NodeResponse(node.getId(), node.getType(), node.getReference(),
-                node.getStatus(), node.getCardId(), node.getSourceS3(), node.getNationalNormId());
+                node.getStatus(), node.getCardId(), node.getSourceS3(), node.getNationalNormId(),
+                node.getArticleLabel());
     }
 }

@@ -16,7 +16,8 @@ public final class LegalGraphDTOs {
             String status,
             String cardId,
             String sourceS3,
-            Long nationalNormId
+            Long nationalNormId,
+            String articleLabel
     ) {}
 
     public record NodeResponse(
@@ -26,7 +27,8 @@ public final class LegalGraphDTOs {
             String status,
             String cardId,
             String sourceS3,
-            Long nationalNormId
+            Long nationalNormId,
+            String articleLabel
     ) {}
 
     public record EdgeRequest(
