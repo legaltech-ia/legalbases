@@ -64,6 +64,27 @@ class LegalGraphServiceTest {
         assertThat(captor.getValue().getId()).isEqualTo(1L);
     }
 
+    /** La siembra manda estos campos en nulo para 73 nodos: no puede vaciar lo ya asociado. */
+    @Test
+    void laReSiembraNoBorraLaFichaQueUnCuradorAsocio() {
+        LegalNodeEntity enriched = node(1L, "Ley 1801 de 2016, art. 205", "modificado");
+        enriched.setType("articulo");
+        enriched.setCardId("ficha-205");
+        enriched.setSourceS3("s3://fichas/205.md");
+        enriched.setArticleLabel("205");
+        when(nodeRepository.findByReferenceIgnoreCase("Ley 1801 de 2016, art. 205"))
+                .thenReturn(Optional.of(enriched));
+        when(nodeRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        graphService.createNode(new NodeRequest(
+                "articulo", "Ley 1801 de 2016, art. 205", null, null, null, null, "205"));
+
+        ArgumentCaptor<LegalNodeEntity> captor = ArgumentCaptor.forClass(LegalNodeEntity.class);
+        org.mockito.Mockito.verify(nodeRepository).save(captor.capture());
+        assertThat(captor.getValue().getCardId()).isEqualTo("ficha-205");
+        assertThat(captor.getValue().getSourceS3()).isEqualTo("s3://fichas/205.md");
+    }
+
     @Test
     void createEdgeRejectsAnUnknownRelationType() {
         assertThatThrownBy(() -> graphService.createEdge(

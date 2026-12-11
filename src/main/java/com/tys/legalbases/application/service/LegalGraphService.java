@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -50,10 +51,11 @@ public class LegalGraphService {
         if (request.status() != null) {
             node.setStatus(request.status());
         }
-        node.setCardId(request.cardId());
-        node.setSourceS3(request.sourceS3());
-        node.setNationalNormId(request.nationalNormId());
-        node.setArticleLabel(request.articleLabel());
+        // Un nulo no borra: la siembra manda estos campos vacíos y no puede vaciar lo ya asociado.
+        Optional.ofNullable(request.cardId()).ifPresent(node::setCardId);
+        Optional.ofNullable(request.sourceS3()).ifPresent(node::setSourceS3);
+        Optional.ofNullable(request.nationalNormId()).ifPresent(node::setNationalNormId);
+        Optional.ofNullable(request.articleLabel()).ifPresent(node::setArticleLabel);
         return toResponse(nodeRepository.save(node));
     }
 

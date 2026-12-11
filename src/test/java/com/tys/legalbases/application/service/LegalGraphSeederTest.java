@@ -135,7 +135,7 @@ class LegalGraphSeederTest {
     @Test
     void elArticuloSinDesignacionNoProduceNodo() {
         when(normRepository.findAllWithArticles()).thenReturn(List.of(
-                norm(1005L, "Ley 1801 de 2016", article(null, "texto cualquiera"))));
+                norm(1005L, "Ley 1801 de 2016", article(null, CLAUSULA_DEL_205))));
 
         seeder.seedFromCorpus();
 

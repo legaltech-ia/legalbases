@@ -85,6 +85,23 @@ class ModificationClauseReaderTest {
                         + "la Ley 84 de 1989 no serán objeto de las penas previstas en esta ley.")).isEmpty();
     }
 
+    /**
+     * Ley 1437 art. 309 con la errata del corpus corregida: «derogado» seria falso, porque el
+     * articulo sigue vigente menos un inciso, y el aviso diria que no se cite.
+     */
+    @Test
+    void laDerogatoriaDeUnIncisoNoDerogaElArticuloEntero() {
+        assertThat(ModificationClauseReader.read(
+                "Derógase también el inciso 5 del artículo 35 de la Ley 640 de 2001.")).isEmpty();
+    }
+
+    /** Una designacion punteada truncada a su primer numero senala un articulo que nadie toco. */
+    @Test
+    void laDesignacionPunteadaNoSeTruncaAUnNumero() {
+        assertThat(ModificationClauseReader.read(
+                "Adiciónese el artículo 2.2.8.18.1.1 al Decreto 1066 de 2015, así:")).isEmpty();
+    }
+
     /** Ley 2197 art. 64: el Decreto 898 modifico a la modificadora, no es el destino. */
     @Test
     void laNormaQueModificoALaModificadoraNoEsElDestino() {

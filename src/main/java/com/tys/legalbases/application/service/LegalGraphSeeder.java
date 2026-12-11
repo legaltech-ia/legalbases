@@ -16,14 +16,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
-/**
- * Siembra el grafo normativo con lo que el corpus ya declara en el texto de sus artículos.
- *
- * <p>La fuente natural del grafo sería la ficha de vigencia de SUIN, que no responde; pero
- * 34 artículos de las 8 normas abren con una cláusula de modificación que nombra otra norma,
- * y seis apuntan a la Ley 1801. El {@code status} no lo escribe nadie de aquí: lo produce
- * {@link LegalGraphService#createEdge} a partir de la arista.
- */
+/** Siembra el grafo con lo que el corpus declara; el {@code status} lo produce createEdge. */
 @Slf4j
 @Service
 @RequiredArgsConstructor
