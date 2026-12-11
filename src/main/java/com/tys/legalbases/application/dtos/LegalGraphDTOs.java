@@ -53,6 +53,20 @@ public final class LegalGraphDTOs {
     ) {}
 
     /**
+     * El parte de la siembra. {@code nodesDeclared} y {@code edgesDeclared} son lo que se
+     * DECLARÓ, no lo que se creó: {@code createNode} hace upsert y {@code createEdge}
+     * comprueba existencia, así que la re-siembra declara lo mismo y no crea nada.
+     * {@code clausesUnread} son las detectadas que no produjeron arista, y es el número que
+     * dice si el lector sirve.
+     */
+    public record SeedReport(
+            int nodesDeclared,
+            int edgesDeclared,
+            int clausesDetected,
+            int clausesUnread
+    ) {}
+
+    /**
      * The "enriched norm": the node + its status + who affects it and whom
      * it affects. This is the view agents consume before citing.
      */

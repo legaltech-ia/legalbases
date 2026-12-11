@@ -44,6 +44,18 @@ public final class ModificationClauseReader {
     private static final Pattern NORM = Pattern.compile(
             "\\b(?:de\\s+la|a\\s+la|del|al)\\s+(Ley|Decreto)\\s+(\\d+)\\s+de\\s+(\\d{4})\\b", FLAGS);
 
+    /**
+     * Si el texto declara una cláusula, entendida o no: el verbo imperativo en lo que queda
+     * tras el corte. Separa «este artículo no declara nada» de «declara algo que no supe leer»,
+     * que es la diferencia entre las dos cuentas del parte de siembra.
+     */
+    public static boolean declaresModification(String articleContent) {
+        return Optional.ofNullable(articleContent)
+                .map(ModificationClauseReader::upToTranscription)
+                .filter(clause -> VERB.matcher(clause).find())
+                .isPresent();
+    }
+
     public static Optional<ModificationClause> read(String articleContent) {
         return Optional.ofNullable(articleContent)
                 .map(ModificationClauseReader::upToTranscription)

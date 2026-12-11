@@ -1,6 +1,7 @@
 package com.tys.legalbases.infrastructure.controller;
 
 import com.tys.legalbases.application.dtos.LegalGraphDTOs.*;
+import com.tys.legalbases.application.service.LegalGraphSeeder;
 import com.tys.legalbases.application.service.LegalGraphService;
 import com.tys.legalbases.util.AppConstants;
 import jakarta.persistence.EntityNotFoundException;
@@ -22,6 +23,7 @@ import java.util.Map;
 public class LegalGraphController {
 
     private final LegalGraphService graphService;
+    private final LegalGraphSeeder seeder;
 
     @PostMapping("/nodes")
     public ResponseEntity<NodeResponse> createNode(@RequestBody NodeRequest request) {
@@ -42,6 +44,12 @@ public class LegalGraphController {
     @GetMapping("/nodes/{id}/enriched")
     public ResponseEntity<EnrichedNorm> enrichedNorm(@PathVariable("id") Long id) {
         return ResponseEntity.ok(graphService.enrichedNorm(id));
+    }
+
+    /** Se dispara a mano: nada de sembrar al arrancar. Idempotente. */
+    @PostMapping("/seed-from-corpus")
+    public ResponseEntity<SeedReport> seedFromCorpus() {
+        return ResponseEntity.ok(seeder.seedFromCorpus());
     }
 
     @PostMapping("/edges")
