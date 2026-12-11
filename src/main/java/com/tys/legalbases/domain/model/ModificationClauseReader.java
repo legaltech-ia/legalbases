@@ -21,11 +21,12 @@ public final class ModificationClauseReader {
     private static final Pattern WHITESPACE = Pattern.compile("\\s+");
 
     /**
-     * Donde acaba la cláusula y empieza el artículo transcrito. Sin este corte, el art. 60 de
-     * la Ley 2197 devuelve la Ley 294 de 1996, que se cita <em>dentro</em> de lo transcrito.
+     * Donde acaba la cláusula y empieza el artículo transcrito: los dos puntos que lo abren.
+     * Sin este corte, el art. 5 de la Ley 1774 devuelve la Ley 84 de 1989, que se cita
+     * <em>dentro</em> del título que adiciona, y el art. 60 de la Ley 2197 la Ley 294 de 1996.
      */
     private static final Pattern TRANSCRIPTION =
-            Pattern.compile("quedar[aá]n? as[ií]|del siguiente tenor|,\\s*as[ií]:", FLAGS);
+            Pattern.compile(":|quedar[aá]n? as[ií]|del siguiente tenor", FLAGS);
 
     private static final Pattern VERB = Pattern.compile(
             "modif[ií]quese|modif[ií]case|adici[oó]nese|adici[oó]nense"
@@ -45,42 +46,56 @@ public final class ModificationClauseReader {
             "\\b(?:de\\s+la|a\\s+la|del|al)\\s+(Ley|Decreto)\\s+(\\d+)\\s+de\\s+(\\d{4})\\b", FLAGS);
 
     /**
-     * Si el texto declara una cláusula, entendida o no: el verbo imperativo en lo que queda
-     * tras el corte. Separa «este artículo no declara nada» de «declara algo que no supe leer»,
-     * que es la diferencia entre las dos cuentas del parte de siembra.
+     * Si el texto declara una cláusula, entendida o no: el verbo imperativo en cualquier parte.
+     * Separa «este artículo no declara nada» de «declara algo que no supe leer», que es la
+     * diferencia entre las dos cuentas del parte de siembra.
      */
     public static boolean declaresModification(String articleContent) {
         return Optional.ofNullable(articleContent)
-                .map(ModificationClauseReader::upToTranscription)
-                .filter(clause -> VERB.matcher(clause).find())
+                .map(ModificationClauseReader::oneLine)
+                .filter(text -> VERB.matcher(text).find())
                 .isPresent();
     }
 
     public static Optional<ModificationClause> read(String articleContent) {
         return Optional.ofNullable(articleContent)
-                .map(ModificationClauseReader::upToTranscription)
+                .map(ModificationClauseReader::oneLine)
                 .flatMap(ModificationClauseReader::clauseIn);
     }
 
-    private static String upToTranscription(String content) {
-        String oneLine = WHITESPACE.matcher(content).replaceAll(" ");
-        Matcher cut = TRANSCRIPTION.matcher(oneLine);
-        return cut.find() ? oneLine.substring(0, cut.start()) : oneLine;
+    private static String oneLine(String content) {
+        return WHITESPACE.matcher(content).replaceAll(" ");
     }
 
-    private static Optional<ModificationClause> clauseIn(String clause) {
-        Matcher verb = VERB.matcher(clause);
+    /** La cláusula es la frase que abre el artículo: del verbo al comienzo de lo transcrito. */
+    private static Optional<ModificationClause> clauseIn(String text) {
+        Matcher verb = VERB.matcher(text);
         return verb.find()
-                ? targetOf(clause.substring(verb.end()), relationOf(verb.group()))
+                ? targetOf(upToTranscription(text.substring(verb.end())), relationOf(verb.group()))
                 : Optional.empty();
     }
 
-    private static Optional<ModificationClause> targetOf(String afterVerb, String relationType) {
-        Matcher article = ARTICLE.matcher(afterVerb);
+    private static String upToTranscription(String afterVerb) {
+        Matcher cut = TRANSCRIPTION.matcher(afterVerb);
+        return cut.find() ? afterVerb.substring(0, cut.start()) : afterVerb;
+    }
+
+    private static Optional<ModificationClause> targetOf(String clause, String relationType) {
+        Matcher article = ARTICLE.matcher(clause);
         return article.find()
-                ? normTitleIn(afterVerb.substring(article.end()))
+                ? normTitleIn(upToNextArticle(clause.substring(article.end())))
                         .map(title -> new ModificationClause(relationType, title, article.group(1)))
                 : Optional.empty();
+    }
+
+    /**
+     * La norma destino va pegada a su designación. Si antes aparece otra designación, lo que
+     * sigue ya es otra cita: en el art. 309 de la Ley 1437 es la Ley 1395 de 2010, que modificó
+     * a la norma derogada y no es el destino.
+     */
+    private static String upToNextArticle(String afterArticle) {
+        Matcher next = ARTICLE.matcher(afterArticle);
+        return next.find() ? afterArticle.substring(0, next.start()) : afterArticle;
     }
 
     private static Optional<String> normTitleIn(String afterArticle) {

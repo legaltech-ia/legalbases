@@ -59,9 +59,11 @@ class ModificationClauseReaderTest {
     @Test
     void laDerogatoriaEnBloqueNoProduceRelacion() {
         assertThat(ModificationClauseReader.read(
-                "Derógase a partir de la vigencia dispuesta en el artículo anterior todas las "
+                "Deróganse a partir de la vigencia dispuesta en el artículo anterior todas las "
                         + "disposiciones que sean contrarias a este Código, en especial, el Decreto 01 de "
-                        + "1984, el Decreto 2304 de 1989")).isEmpty();
+                        + "1984, el Decreto 2304 de 1989. Derógase también el inciso 5 del artículo 35 de "
+                        + "la Ley 640 del 2001, modificado por el artículo 52 de la Ley 1395 de 2010, en "
+                        + "la siguiente frase:")).isEmpty();
     }
 
     /** Ley 1774 arts. 2 y 6: un codigo sin numero ni ano no se resuelve a un nodo. */
@@ -77,7 +79,10 @@ class ModificationClauseReaderTest {
     @Test
     void sinDesignacionDeArticuloNoHayRelacion() {
         assertThat(ModificationClauseReader.read(
-                "Adiciónese al Código Penal el siguiente título: TÍTULO XI-A")).isEmpty();
+                "Adiciónese al Código Penal el siguiente título: TÍTULO XI-A: DE LOS DELITOS "
+                        + "CONTRA LOS ANIMALES. ARTÍCULO 339A. El que maltrate a un animal doméstico. "
+                        + "PARÁGRAFO 3°. Quienes adelanten las conductas descritas en el artículo 7° de "
+                        + "la Ley 84 de 1989 no serán objeto de las penas previstas en esta ley.")).isEmpty();
     }
 
     /** Ley 2197 art. 64: el Decreto 898 modifico a la modificadora, no es el destino. */
