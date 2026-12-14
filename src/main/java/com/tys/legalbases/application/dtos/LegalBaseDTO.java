@@ -25,5 +25,8 @@ public record LegalBaseDTO(
     // entra por esa puerta. La autoridad del enumerado es
     // co.legaltech.conocimiento.ValidationStatus; aqui viaja como texto porque este
     // modulo no depende de plataforma.
-    String validationStatus
+    String validationStatus,
+    // Tambien al final. La rama la decide el catalogador y el vocabulario lo declara el
+    // bundle OKF; nula significa sin catalogar, que no es un error.
+    String branchOfLaw
 ) {}

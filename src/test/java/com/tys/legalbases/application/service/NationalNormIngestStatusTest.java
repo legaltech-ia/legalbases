@@ -51,7 +51,7 @@ class NationalNormIngestStatusTest {
                 // Sin articulado: lo que esta prueba fija es el estado, y el mapeo de
                 // articulos lo cubre LegalBaseServiceIngestTest.
                 "https://www.suin-juriscol.gov.co/ejemplo", List.of(),
-                "constitucion", "1991", 1991, null, null, null, null, null, null, validationStatus);
+                "constitucion", "1991", 1991, null, null, null, null, null, null, validationStatus, null);
     }
 
     /** El mapper es un doble: sin una entidad que devolver, buildEntity no llega a la guarda. */

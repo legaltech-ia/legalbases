@@ -1,6 +1,7 @@
 package com.tys.legalbases.infrastructure.controller;
 
 import com.tys.legalbases.application.dtos.IngestResult;
+import com.tys.legalbases.application.dtos.NormBranchDTO;
 import com.tys.legalbases.application.dtos.LegalBaseDTO;
 import com.tys.legalbases.application.dtos.LegalBaseSearchCriteria;
 import com.tys.legalbases.application.dtos.PagedResponseDTO;
@@ -64,6 +65,16 @@ public class LegalBaseController {
             @RequestPart(value = "file", required = false) MultipartFile file
     ) throws JsonProcessingException {
         return toResponse(legalBaseService.save(objectMapper.readValue(data, LegalBaseDTO.class), file));
+    }
+
+    /**
+     * La rama del derecho de las normas pedidas. Sin {@code ids} vienen todas: es lo que
+     * necesita el relleno para encontrar las que todavia no tienen rama.
+     */
+    @GetMapping(AppConstants.API_NATIONAL_NORMS_BRANCHES_PATH)
+    public ResponseEntity<List<NormBranchDTO>> branches(
+            @RequestParam(required = false) List<Long> ids) {
+        return ResponseEntity.ok(legalBaseService.branchesOf(ids));
     }
 
     @PostMapping(AppConstants.API_NATIONAL_NORMS_INGEST_PATH)

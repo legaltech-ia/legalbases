@@ -1,6 +1,7 @@
 package com.tys.legalbases.application.service;
 
 import com.tys.legalbases.application.dtos.IngestResult;
+import com.tys.legalbases.application.dtos.NormBranchDTO;
 import com.tys.legalbases.application.dtos.LegalBaseDTO;
 import com.tys.legalbases.domain.model.ArticleLabel;
 import com.tys.legalbases.application.dtos.LegalBaseSearchCriteria;
@@ -99,7 +100,46 @@ public class LegalBaseService {
      */
     public IngestResult ingestFromDto(LegalBaseDTO data) {
         String status = ingestableStatus(data.validationStatus());
-        return ingest(data, entity -> entity.setValidationStatus(status));
+        String branch = branchWithinColumn(data.branchOfLaw());
+        return ingest(data, entity -> {
+            entity.setValidationStatus(status);
+            entity.setBranchOfLaw(branch);
+        });
+    }
+
+    /**
+     * La columna son 40 caracteres y el vocabulario de ramas cabe de sobra. Se rechaza
+     * nombrandola en vez de recortarla: una rama recortada mapearia a un cerebro
+     * equivocado o a ninguno, y nadie sabria por que.
+     */
+    private static final int BRANCH_LENGTH = 40;
+
+    private static String branchWithinColumn(String declared) {
+        return Optional.ofNullable(declared)
+                .map(String::trim)
+                .filter(branch -> !branch.isBlank())
+                .map(branch -> {
+                    if (branch.length() > BRANCH_LENGTH) {
+                        throw new IllegalArgumentException("La rama del derecho no cabe en la "
+                                + "columna (" + BRANCH_LENGTH + " caracteres): '" + branch + "'");
+                    }
+                    return branch;
+                })
+                .orElse(null);
+    }
+
+    /**
+     * Sin ids vienen todas, que es lo que necesita el relleno para encontrar las normas sin
+     * rama. Una norma que no existe simplemente no sale.
+     */
+    public List<NormBranchDTO> branchesOf(List<Long> ids) {
+        List<NationalNormEntity> norms = Optional.ofNullable(ids)
+                .filter(asked -> !asked.isEmpty())
+                .map(nationalNormRepository::findAllById)
+                .orElseGet(nationalNormRepository::findAll);
+        return norms.stream()
+                .map(norm -> new NormBranchDTO(norm.getId(), norm.getBranchOfLaw()))
+                .toList();
     }
 
     /**
@@ -141,6 +181,12 @@ public class LegalBaseService {
      * finish — the Ley 1801 came in with 193 of its 243 articles.
      */
     private IngestResult completarArticulado(NationalNormEntity existente, LegalBaseDTO data) {
+        // Rellenar la rama que falta es lo unico que deja catalogar lo ya ingerido; una rama
+        // ya escrita no se pisa, igual que el texto de un articulo.
+        Optional.ofNullable(existente.getBranchOfLaw())
+                .filter(written -> !written.isBlank())
+                .or(() -> Optional.ofNullable(branchWithinColumn(data.branchOfLaw())))
+                .ifPresent(existente::setBranchOfLaw);
         // La coleccion no se inicializa en la entidad: una norma cargada sin
         // articulos la trae en null, y sumarle ahi mismo explotaria.
         if (existente.getArticles() == null) {

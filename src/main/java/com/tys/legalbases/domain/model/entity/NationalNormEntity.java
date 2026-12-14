@@ -36,6 +36,9 @@ public class NationalNormEntity {
     @OneToMany(mappedBy = "nationalNorm", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ArticleEntity> articles;
 
+    @Column(name = "branch_of_law", length = 40)
+    private String branchOfLaw;
+
     @Column(name = "tipo", length = 100)
     private String tipo;
 
