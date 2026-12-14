@@ -94,6 +94,23 @@ class NationalNormBranchOfLawTest {
         assertThat(existente.getBranchOfLaw()).isEqualTo("civil");
     }
 
+    /**
+     * El rojo que la primera version de esta prueba no podia dar: afirmaba sobre el objeto en
+     * memoria, no sobre el guardado. Medido en vivo el 13 dic 2026 con el stack levantado: la
+     * Ley 1098 y la Ley 906 salieron con `guardados=1` y `branch_of_law` siguio en nulo.
+     */
+    @Test
+    void laRamaRellenadaSePersiste() {
+        NationalNormEntity existente = new NationalNormEntity();
+        existente.setTitle(TITULO);
+        existente.setArticles(new ArrayList<>());
+        when(nationalNormRepository.findByTitle(TITULO)).thenReturn(Optional.of(existente));
+
+        legalBaseService.ingestFromDto(conRama("civil"));
+
+        org.mockito.Mockito.verify(nationalNormRepository).save(existente);
+    }
+
     @Test
     void unaNormaQueYaTieneRamaNoLaPierde() {
         NationalNormEntity existente = new NationalNormEntity();

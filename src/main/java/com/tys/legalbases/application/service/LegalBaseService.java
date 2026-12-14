@@ -129,6 +129,23 @@ public class LegalBaseService {
     }
 
     /**
+     * Rellena la rama que falta y dice si la escribio. Una rama ya escrita no se pisa, igual
+     * que el texto de un articulo; y el booleano es lo que decide si hay que persistir, porque
+     * el camino de «ningun articulo nuevo» salia sin guardar y la rama se perdia.
+     */
+    private static boolean fillMissingBranch(NationalNormEntity existente, LegalBaseDTO data) {
+        return Optional.ofNullable(existente.getBranchOfLaw())
+                .filter(written -> !written.isBlank())
+                .isEmpty()
+                && Optional.ofNullable(branchWithinColumn(data.branchOfLaw()))
+                        .map(branch -> {
+                            existente.setBranchOfLaw(branch);
+                            return true;
+                        })
+                        .orElse(false);
+    }
+
+    /**
      * Sin ids vienen todas, que es lo que necesita el relleno para encontrar las normas sin
      * rama. Una norma que no existe simplemente no sale.
      */
@@ -181,12 +198,7 @@ public class LegalBaseService {
      * finish — the Ley 1801 came in with 193 of its 243 articles.
      */
     private IngestResult completarArticulado(NationalNormEntity existente, LegalBaseDTO data) {
-        // Rellenar la rama que falta es lo unico que deja catalogar lo ya ingerido; una rama
-        // ya escrita no se pisa, igual que el texto de un articulo.
-        Optional.ofNullable(existente.getBranchOfLaw())
-                .filter(written -> !written.isBlank())
-                .or(() -> Optional.ofNullable(branchWithinColumn(data.branchOfLaw())))
-                .ifPresent(existente::setBranchOfLaw);
+        boolean ramaRellenada = fillMissingBranch(existente, data);
         // La coleccion no se inicializa en la entidad: una norma cargada sin
         // articulos la trae en null, y sumarle ahi mismo explotaria.
         if (existente.getArticles() == null) {
@@ -209,8 +221,13 @@ public class LegalBaseService {
                 .toList();
 
         if (nuevos.isEmpty()) {
-            log.warn("Ingesta de '{}': ninguno de los {} articulo(s) del payload aporta algo nuevo, no se toca nada",
-                    data.title(), entrantes.size());
+            // La rama rellenada se persiste aunque no entre ningun articulo: por aqui pasa el
+            // relleno de las normas ya ingeridas, que manda titulo y rama y ningun articulo.
+            Optional.of(ramaRellenada).filter(Boolean::booleanValue)
+                    .ifPresent(filled -> nationalNormRepository.save(existente));
+            log.warn("Ingesta de '{}': ninguno de los {} articulo(s) del payload aporta algo nuevo; "
+                            + "rama rellenada={}",
+                    data.title(), entrantes.size(), ramaRellenada);
             return IngestResult.alreadyExists();
         }
 
