@@ -127,7 +127,7 @@ public class FrontMatterParser {
             typeRule(p -> p.endsWith("workspace.yaml") || p.endsWith("workspace-config.yaml")
                     || p.endsWith("oficina.yaml") || p.endsWith("oficina-config.yaml"), "workspace-config"),
             typeRule(p -> p.contains("/plantillas/"), "plantilla"),
-            typeRule(p -> p.endsWith("rol-profesional.yaml"), "role-profile"),
+            typeRule(p -> p.endsWith("professional-role.yaml"), "role-profile"),
             typeRule(p -> p.endsWith("inspector.yaml"), "inspector-config")
     );
 

@@ -26,7 +26,7 @@ class TemplateCascadeTest {
     private static final String INSTANCE = "17001-icp";
     private static final String INSPECTOR = "ejemplo-inspector";
 
-    private static final String SISTEMA_SOURCE_KEY = "rol/inspector-policia/plantillas/" + DOC + ".yaml";
+    private static final String SISTEMA_SOURCE_KEY = "professional-role/inspector-policia/plantillas/" + DOC + ".yaml";
     private static final String OFICINA_PREFIX = "workspaces/" + WORKSPACE + "/formatos/" + DOC + "/";
     private static final String INSPECTOR_PREFIX = "workspaces/" + WORKSPACE + "/instancias/" + INSTANCE
             + "/inspectores/" + INSPECTOR + "/formatos/" + DOC + "/";

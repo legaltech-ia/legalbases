@@ -12,7 +12,7 @@ import java.util.Optional;
  * Qué documentos puede personalizar el despacho, leído del nodo del checklist de
  * configuración.
  *
- * <p>Esa lista ya estaba declarada en OKF —{@code rol/inspector-policia/checklists/
+ * <p>Esa lista ya estaba declarada en OKF —{@code professional-role/inspector-policia/checklists/
  * configuracion-despacho.yaml}, ítem {@code plantillas-personalizadas}— y es la que
  * pinta la pantalla de Ajustes. Hasta el 9 dic 2026 este servicio llevaba además su
  * propia copia en Java, con las mismas diez claves: un abogado que añadiera una al
@@ -27,7 +27,7 @@ import java.util.Optional;
 @RequiredArgsConstructor
 class PersonalizableDocumentCatalog {
 
-    static final String CHECKLIST_SOURCE_KEY = "rol/inspector-policia/checklists/configuracion-despacho.yaml";
+    static final String CHECKLIST_SOURCE_KEY = "professional-role/inspector-policia/checklists/configuracion-despacho.yaml";
     private static final String PERSONALIZABLE_ITEM_KEY = "plantillas-personalizadas";
 
     private final KnowledgeNodeRepository repository;

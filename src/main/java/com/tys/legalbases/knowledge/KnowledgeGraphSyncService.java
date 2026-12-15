@@ -29,7 +29,7 @@ import java.util.stream.StreamSupport;
 @Service
 public class KnowledgeGraphSyncService {
 
-    private static final Set<String> SCANNED_SUBDIRS = Set.of("brains", "rol", "workspaces");
+    private static final Set<String> SCANNED_SUBDIRS = Set.of("brains", "professional-role", "workspaces");
     private static final Set<String> SUPPORTED_EXTENSIONS = Set.of(".md", ".yaml", ".yml");
     /**
      * La configuración de los agentes no es conocimiento jurídico: si se indexa, el

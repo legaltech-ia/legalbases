@@ -14,7 +14,7 @@ import java.util.stream.Stream;
 public class TemplateResolutionService {
 
     static final String MEMBRETE_KEY = "membrete";
-    private static final String SISTEMA_PLANTILLAS_PREFIX = "rol/inspector-policia/plantillas/";
+    private static final String SISTEMA_PLANTILLAS_PREFIX = "professional-role/inspector-policia/plantillas/";
 
     private final KnowledgeNodeRepository repository;
     private final PersonalizableDocumentCatalog personalizableDocuments;

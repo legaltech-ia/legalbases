@@ -23,7 +23,7 @@ class TemplateYamlParserShapeTest {
 
     /** El bundle real, al lado del repositorio: el fichero que el runtime monta. */
     private static final Path PLANTILLAS =
-            Path.of("..", "okf-bundles", "rol", "inspector-policia", "plantillas");
+            Path.of("..", "okf-bundles", "professional-role", "inspector-policia", "plantillas");
 
     private final TemplateYamlParser parser = new TemplateYamlParser();
 

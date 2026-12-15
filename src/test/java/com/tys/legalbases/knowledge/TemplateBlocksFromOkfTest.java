@@ -26,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class TemplateBlocksFromOkfTest {
 
     private static final Path PLANTILLAS =
-            Path.of("..", "okf-bundles", "rol", "inspector-policia", "plantillas");
+            Path.of("..", "okf-bundles", "professional-role", "inspector-policia", "plantillas");
 
     private final TemplateYamlParser parser = new TemplateYamlParser();
 

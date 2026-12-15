@@ -61,7 +61,7 @@ class PersonalizableDocumentsComeFromOkfTest {
                     documentos:
                       - fallo-querella
                 """);
-        String sistemaSourceKey = "rol/inspector-policia/plantillas/fallo-querella.yaml";
+        String sistemaSourceKey = "professional-role/inspector-policia/plantillas/fallo-querella.yaml";
         lenient().when(repository.findBySourceKeyStartingWith(anyString())).thenReturn(List.of());
         when(repository.findBySourceKey(sistemaSourceKey))
                 .thenReturn(Optional.of(node("fallo-querella-sistema", sistemaSourceKey)));
