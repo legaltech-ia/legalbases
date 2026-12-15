@@ -1,6 +1,14 @@
 server:
-  port: ${LEGALBASES_SERVER_PORT} # Assuming a different port to avoid conflict with legalCase (8081)
+  port: ${LEGALBASES_SERVER_PORT}
 spring:
+  servlet:
+    multipart:
+      # Mismo tope en toda la cadena (BFF, legal, legalcase, legalbases y
+      # legaltech-tools). Sin declararlo rige el default de Spring —1 MB— y el
+      # servicio devuelve 413 a mitad de camino, con el resto de la cadena ya
+      # configurada para 50 MB: el error aparece lejos de donde esta la causa.
+      max-file-size: 50MB
+      max-request-size: 50MB
   cloud:
     compatibility-verifier:
       enabled: false
@@ -11,28 +19,56 @@ spring:
     username: ${LEGALBASES_SPRING_DATASOURCE_USERNAME}
     password: ${LEGALBASES_SPRING_DATASOURCE_PASSWORD}
     driver-class-name: org.postgresql.Driver
+    hikari:
+      # pgvector instala el operador `<=>` en `public`, y un operador se resuelve por
+      # search_path: sin `public` la busqueda semantica muere con
+      # "operator does not exist: public.vector <=> public.vector" (medido en vivo el 27 nov).
+      # Va aqui y no en la URL porque es una propiedad del servicio, no de un entorno.
+      connection-init-sql: SET search_path TO legal_bases, public
+  flyway:
+    schemas: legal_bases
+    # El esquema y sus tablas ya existen, creados por el `ddl-auto: update` de antes:
+    # V1 los describe y Flyway la marca como baseline en vez de ejecutarla.
+    baseline-on-migrate: true
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: validate
     show-sql: true
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         default_schema: legal_bases
-external:
-  api:
-    datosgovco:
-      host: ${LEGALBASES_EXTERNAL_API_DATOSGOVCO_HOST}
-      endpoint: ${LEGALBASES_EXTERNAL_API_DATOSGOVCO_ENDPOINT}
+legalbases:
+  # La puerta de ServiceIdentityFilter. Vacia NO abre: sin token configurado este servicio
+  # rechaza todo, para que un despliegue sin configurar no quede abierto en silencio.
+  service-identity:
+    token: ${LEGALBASES_SERVICE_IDENTITY_TOKEN:}
+
+okf:
+  bundles-dir: ${OKF_BUNDLES_DIR:../okf-bundles}
+  # Sin esto la tabla de nodos arranca vacia y /api/template-resolution devuelve [].
+  sync-on-startup: ${OKF_SYNC_ON_STARTUP:true}
+
+# Arma el barrido de embeddings del OKF (ApplicationReady + cron de las 3:00).
+# Por variable de entorno para que un entorno sin Bedrock arranque sin tocarlo.
+sync-vector-enabled: ${SYNC_VECTOR_ENABLED:true}
+
+legal:
+  # Modelo de embeddings del RAG: 'titan' o 'cohere'. La propiedad y la variable se
+  # llaman igual que en legal, y el valor por omision es el mismo (titan), a proposito:
+  # los dos servicios escriben en public.okf_concepts_embeddings y TIENEN que embeber
+  # con el mismo modelo, o sus vectores caen en espacios distintos y no se entienden
+  # entre si. Cambiarlo en uno obliga a cambiarlo en el otro y a reindexar la tabla.
+  embedding:
+    model: ${LEGAL_EMBEDDING_MODEL:titan}
 
 aws:
   accessKey: ${LEGALBASES_AWS_ACCESSKEY}
   secretKey: ${LEGALBASES_AWS_SECRETKEY}
+  bedrock:
+    # Donde se invoca el modelo de embeddings. Es la region de Bedrock y no la de S3:
+    # los modelos permitidos no estan en las mismas cuentas ni en las mismas regiones.
+    region: ${LEGALBASES_AWS_BEDROCK_REGION:us-east-1}
   s3:
     region: us-east-1
     bucketname: normatives
-
-
-logging:
-  level:
-    com.tys.legalbases.infrastructure.external.DatosGovCoFeignClient: DEBUG

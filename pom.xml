@@ -28,6 +28,7 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
+		<spring-ai.version>1.1.7</spring-ai.version>
 		<spring-cloud.version>2024.0.0</spring-cloud.version>
 		<org.mapstruct.version>1.6.0.Beta1</org.mapstruct.version> <!-- Define MapStruct version -->
 	</properties>
@@ -47,6 +48,27 @@
 			<scope>runtime</scope>
 		</dependency>
 
+		<!-- El esquema deja de moverlo `ddl-auto`: una tabla que guardara la
+		     instruccion que gobierna al agente no se crea sola. -->
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-core</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-database-postgresql</artifactId>
+		</dependency>
+
+		<!-- Las lecturas de nodos OKF llegan cacheadas de legalcase (@Cacheable con
+		     eviccion en cada sync); sin gestor de cache las anotaciones quedan inertes. -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-cache</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>com.github.ben-manes.caffeine</groupId>
+			<artifactId>caffeine</artifactId>
+		</dependency>
 
 		<dependency>
 			<groupId>org.projectlombok</groupId>
@@ -59,9 +81,23 @@
 			<scope>test</scope>
 		</dependency>
 
+		<!-- contextLoads llevaba rojo con «claims to not accept jdbcUrl,
+		     ${LEGALBASES_SPRING_DATASOURCE_URL}»: un placeholder sin resolver. Con esto
+		     levanta su propio Postgres y vuelve a medir que el contexto arranca. -->
 		<dependency>
-			<groupId>org.springframework.cloud</groupId>
-			<artifactId>spring-cloud-starter-openfeign</artifactId>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-testcontainers</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.testcontainers</groupId>
+			<artifactId>postgresql</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.testcontainers</groupId>
+			<artifactId>junit-jupiter</artifactId>
+			<scope>test</scope>
 		</dependency>
 
 		<!-- MapStruct Dependency -->
@@ -79,10 +115,43 @@
 			<groupId>software.amazon.awssdk</groupId>
 			<artifactId>apache-client</artifactId>
 		</dependency>
+
+		<!-- El almacen vectorial del OKF: la misma tabla public.okf_concepts_embeddings
+		     que legal venia escribiendo, y la misma version de Spring AI (1.1.7). -->
+		<dependency>
+			<groupId>org.springframework.ai</groupId>
+			<artifactId>spring-ai-starter-vector-store-pgvector</artifactId>
+		</dependency>
+
+		<!-- Titan/Cohere por Bedrock, invocados con la API nativa: no hace falta el starter
+		     de chat, que ademas traeria autoconfiguracion de modelo de chat a un servicio
+		     que no conversa. La version va explicita porque el BOM del SDK va por detras. -->
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>bedrockruntime</artifactId>
+			<version>2.36.3</version>
+		</dependency>
 	</dependencies>
 
 	<dependencyManagement>
 		<dependencies>
+
+			<!-- El BOM del SDK si gestiona aws-json-protocol; lo que no hay es el artefacto
+			     2.35.10 en ~/.m2, y la construccion es offline. Es el unico de su arbol que
+			     se fija a mano. -->
+			<dependency>
+				<groupId>software.amazon.awssdk</groupId>
+				<artifactId>aws-json-protocol</artifactId>
+				<version>2.36.3</version>
+			</dependency>
+
+			<dependency>
+				<groupId>org.springframework.ai</groupId>
+				<artifactId>spring-ai-bom</artifactId>
+				<version>${spring-ai.version}</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
 
 			<dependency>
 				<groupId>org.springframework.cloud</groupId>
@@ -92,10 +161,12 @@
 				<scope>import</scope>
 			</dependency>
 
+			<!-- 2.25.25 -> 2.35.10 para quedar a un minor de bedrockruntime 2.36.3: el
+			     cliente nuevo sobre un core once minors mas viejo no arranca. -->
 			<dependency>
 				<groupId>software.amazon.awssdk</groupId>
 				<artifactId>bom</artifactId>
-				<version>2.25.25</version> <type>pom</type>
+				<version>2.35.10</version> <type>pom</type>
 				<scope>import</scope>
 			</dependency>
 		</dependencies>
