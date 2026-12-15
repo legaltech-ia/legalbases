@@ -302,4 +302,29 @@ class KnowledgeNodeMigrationTest {
                 VALUES (?, 'Fallo de comparendo', 'formato', 'derecho-policia-convivencia', ?, ?)
                 """, conceptId, workspaceType, sourceKey);
     }
+
+    /**
+     * El playbook de un abogado sin oficina se guarda de verdad. La prueba va contra Postgres y
+     * no con un repositorio simulado porque lo que fallaba era la tabla, no el mapeo: con
+     * {@code brain_id} y {@code workspace_type} sin poner, seis pruebas unitarias verdes y la
+     * primera peticion real devolvia 500 (medido en vivo el 15 dic 2026). Una persona no tiene
+     * area ni clase de oficina, y eso se dice con el centinela {@code global} de la V2:
+     * {@code workspace_type} no puede ser nulo porque es la mitad de la clave primaria.
+     */
+    @Test
+    void aPersonalPlaybookPersistsUnderTheNoOfficeSentinel() {
+        KnowledgeNodeEntity node = new KnowledgeNodeEntity();
+        node.setConceptId("persona-3f2b9c14-formato-demanda-restitucion");
+        node.setSourceKey("people/3f2b9c14/formatos/demanda-restitucion/index.md");
+        node.setConceptType("formato");
+        node.setTitle("Mi playbook");
+        node.setDocumentBody("# Mi playbook");
+        node.setBrainId("global");
+        node.setWorkspaceType("global");
+
+        KnowledgeNodeEntity saved = repository.saveAndFlush(node);
+
+        assertThat(saved.getBrainId()).isEqualTo("global");
+        assertThat(repository.findBySourceKey(node.getSourceKey())).isPresent();
+    }
 }

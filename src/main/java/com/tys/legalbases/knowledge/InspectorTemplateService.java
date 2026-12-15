@@ -29,6 +29,9 @@ public class InspectorTemplateService {
     private static final String WORKSPACE_BRAIN_ID = "derecho-policia-convivencia";
     private static final String CONCEPT_TYPE = "formato";
 
+    /** El centinela que la V2 declaro para lo que no cuelga de ninguna oficina; ya esta en la tabla. */
+    private static final String NO_OFFICE = "global";
+
     /** Las dos formas que escribe {@link Coordinates}: ninguna tiene fichero detrás. */
     private static final Pattern OVERRIDE_SOURCE_KEY = Pattern.compile(
             "^workspaces/[^/]+/instancias/[^/]+/inspectores/[^/]+/formatos/[^/]+/.+"
@@ -52,7 +55,7 @@ public class InspectorTemplateService {
         entity.setTitle(Strings.firstNonBlank(request.title()).orElse(documentKey));
         entity.setConceptType(CONCEPT_TYPE);
         entity.setBrainId(coords.brainId());
-        entity.setWorkspaceType(workspaceId);
+        entity.setWorkspaceType(coords.workspaceType());
         entity.setDocumentBody(request.content());
         entity.setSourceKey(coords.sourceKey());
         entity.setSyncedAt(LocalDateTime.now());
@@ -98,14 +101,15 @@ public class InspectorTemplateService {
                 "inspectorId is required; workspaceId and instanceId go together or not at all");
     }
 
-    private record Coordinates(String sourceKey, String conceptId, String brainId) {
+    private record Coordinates(String sourceKey, String conceptId, String brainId, String workspaceType) {
 
         static Coordinates inWorkspace(String documentKey, String workspaceId, String instanceId, String personId) {
             return new Coordinates(
                     "workspaces/%s/instancias/%s/inspectores/%s/formatos/%s/index.md"
                             .formatted(workspaceId, instanceId, personId, documentKey),
                     sanitize("%s-%s-%s-formato-%s".formatted(workspaceId, instanceId, personId, documentKey)),
-                    WORKSPACE_BRAIN_ID);
+                    WORKSPACE_BRAIN_ID,
+                    workspaceId);
         }
 
         /** Sin cerebro: el playbook de una persona no es de ningún área, y prestarle una es la fuga del 10 dic. */
@@ -113,7 +117,8 @@ public class InspectorTemplateService {
             return new Coordinates(
                     "people/%s/formatos/%s/index.md".formatted(personId, documentKey),
                     sanitize("persona-%s-formato-%s".formatted(personId, documentKey)),
-                    null);
+                    NO_OFFICE,
+                    NO_OFFICE);
         }
 
         private static String sanitize(String raw) {

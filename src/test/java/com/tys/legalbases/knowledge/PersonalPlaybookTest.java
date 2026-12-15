@@ -48,10 +48,12 @@ class PersonalPlaybookTest {
 
     /**
      * Sellarlo con el cerebro de policia es la fuga que la medida del 10 dic 2026 cerro: al
-     * nucleo no se le presta el area de otra oficina.
+     * nucleo no se le presta el area de otra oficina. La ausencia se dice con el centinela
+     * {@code global} que la V2 declaro, no con un nulo: `workspace_type` es la mitad de la
+     * clave primaria de la tabla.
      */
     @Test
-    void aPersonalPlaybookBelongsToNoBrain() {
+    void aPersonalPlaybookBelongsToNoBrainAndNoOffice() {
         InspectorTemplateService service = new InspectorTemplateService(repository);
         when(repository.findBySourceKey(anyString())).thenReturn(Optional.empty());
         when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -59,7 +61,8 @@ class PersonalPlaybookTest {
         KnowledgeNodeEntity result = service.upsert(
                 DOC, null, null, PERSON, new InspectorTemplateRequest("x", null));
 
-        assertThat(result.getBrainId()).isNull();
+        assertThat(result.getBrainId()).isEqualTo("global");
+        assertThat(result.getWorkspaceType()).isEqualTo("global");
     }
 
     /**
