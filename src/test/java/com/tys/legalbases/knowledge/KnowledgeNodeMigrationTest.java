@@ -224,8 +224,8 @@ class KnowledgeNodeMigrationTest {
                 + "ejemplo-inspector/formatos/fallo-comparendo/index.md";
         String bundleFile = "workspaces/inspeccion-convivencia-y-paz/instancias/17001-icp/inspectores/"
                 + "ejemplo-inspector/formatos/README.md";
-        assertThat(InspectorTemplateService.isInspectorOverride(override)).isTrue();
-        assertThat(InspectorTemplateService.isInspectorOverride(bundleFile)).isFalse();
+        assertThat(InspectorTemplateService.isPersonalOverride(override)).isTrue();
+        assertThat(InspectorTemplateService.isPersonalOverride(bundleFile)).isFalse();
 
         createLegacyKnowledgeNodes();
         insertLegacyNode("inspeccion-convivencia-y-paz", "override-concepto", override);

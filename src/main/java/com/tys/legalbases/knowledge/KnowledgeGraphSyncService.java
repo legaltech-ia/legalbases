@@ -130,7 +130,7 @@ public class KnowledgeGraphSyncService {
     private int prune(SweptSubdir subdir, Map<String, String> declaredIdentities) {
         Set<String> alive = subdir.artifacts().stream().map(this::sourceKeyOf).collect(Collectors.toSet());
         List<KnowledgeNodeEntity> stale = repository.findBySourceKeyStartingWith(subdir.name() + "/").stream()
-                .filter(node -> !InspectorTemplateService.isInspectorOverride(node.getSourceKey()))
+                .filter(node -> !InspectorTemplateService.isPersonalOverride(node.getSourceKey()))
                 .filter(node -> fileLeftTheBundle(node, alive) || identityNoLongerDeclared(node, declaredIdentities))
                 .toList();
 

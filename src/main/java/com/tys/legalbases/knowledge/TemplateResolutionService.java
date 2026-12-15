@@ -39,6 +39,7 @@ public class TemplateResolutionService {
         String suffix = "formatos/" + documentKey + "/";
         return Stream.of(
                         inspectorCandidate(documentKey, workspaceId, instanceId, inspectorId, suffix),
+                        personCandidate(documentKey, inspectorId, suffix),
                         oficinaCandidate(documentKey, workspaceId, suffix),
                         Optional.of(sistemaCandidate(documentKey)))
                 .flatMap(Optional::stream)
@@ -51,6 +52,7 @@ public class TemplateResolutionService {
         String suffix = "membrete/";
         return Stream.of(
                         inspectorCandidate(MEMBRETE_KEY, workspaceId, instanceId, inspectorId, suffix),
+                        personCandidate(MEMBRETE_KEY, inspectorId, suffix),
                         oficinaCandidate(MEMBRETE_KEY, workspaceId, suffix))
                 .flatMap(Optional::stream)
                 .map(Candidate::resolve)
@@ -67,6 +69,18 @@ public class TemplateResolutionService {
                                         .findBySourceKeyStartingWith("workspaces/%s/instancias/%s/inspectores/%s/%s"
                                                 .formatted(ws, inst, insp, suffix))
                                         .stream().findFirst()))));
+    }
+
+    /**
+     * Lo que la persona escribió sin oficina. Va debajo del nivel de inspector porque la persona
+     * dentro de su instancia es más específica que la persona a secas, y encima de la oficina
+     * porque sigue siendo suyo. Es el único nivel propio de un abogado sin despacho.
+     */
+    private Optional<Candidate> personCandidate(String documentKey, String personId, String suffix) {
+        return Strings.firstNonBlank(personId)
+                .map(person -> new Candidate(documentKey, "persona", () -> repository
+                        .findBySourceKeyStartingWith("people/%s/%s".formatted(person, suffix))
+                        .stream().findFirst()));
     }
 
     private Optional<Candidate> oficinaCandidate(String documentKey, String workspaceId, String suffix) {
