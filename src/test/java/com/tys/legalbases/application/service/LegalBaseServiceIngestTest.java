@@ -44,6 +44,7 @@ class LegalBaseServiceIngestTest {
     @Mock private NationalNormRepository nationalNormRepository;
     @Mock private NationalNormMapper nationalNormMapper;
     @Mock private S3Service s3Service;
+    @Mock private DeclaredBranches declaredBranches;
 
     @InjectMocks private LegalBaseService legalBaseService;
 

@@ -38,6 +38,7 @@ class NationalNormBranchOfLawTest {
     @Mock private NationalNormRepository nationalNormRepository;
     @Mock private NationalNormMapper nationalNormMapper;
     @Mock private S3Service s3Service;
+    @Mock private DeclaredBranches declaredBranches;
 
     @InjectMocks private LegalBaseService legalBaseService;
 
@@ -47,6 +48,11 @@ class NationalNormBranchOfLawTest {
         org.mockito.Mockito.lenient()
                 .when(nationalNormMapper.toEntity(any()))
                 .thenReturn(new NationalNormEntity());
+        org.mockito.Mockito.lenient()
+                .when(declaredBranches.declares(any()))
+                .thenAnswer(call -> List.of("civil", "penal", "laboral", "familia", "administrativo",
+                        "comercial", "constitucional", "policivo", "tributario")
+                        .contains(call.<String>getArgument(0)));
     }
 
     private static LegalBaseDTO conRama(String branchOfLaw) {
@@ -124,6 +130,29 @@ class NationalNormBranchOfLawTest {
         assertThat(existente.getBranchOfLaw())
                 .withFailMessage("la rama ya escrita no se pisa por esta puerta")
                 .isEqualTo("civil");
+    }
+
+    /**
+     * Una rama que el vocabulario de OKF no declara no es dato: es ruido, y la guarda de «no se
+     * pisa» existe para proteger dato. Medido en vivo el 16 dic 2026: la Ley 2452 de 2025 estaba
+     * guardada como {@code procesal}, el catalogador razono {@code laboral} leyendo su art. 1
+     * —«especialidad laboral y de seguridad social»— y el relleno salio con el log diciendo
+     * {@code rama=laboral} mientras la columna seguia en {@code procesal}. Un rechazo legible
+     * como exito, otra vez por esta misma puerta.
+     */
+    @Test
+    void unaRamaQueNadieDeclaraSiSeReemplaza() {
+        NationalNormEntity existente = new NationalNormEntity();
+        existente.setTitle(TITULO);
+        existente.setArticles(new ArrayList<>());
+        existente.setBranchOfLaw("procesal");
+        when(nationalNormRepository.findByTitle(TITULO)).thenReturn(Optional.of(existente));
+
+        legalBaseService.ingestFromDto(conRama("laboral"));
+
+        assertThat(existente.getBranchOfLaw())
+                .withFailMessage("una rama que ningun cerebro atiende se queda para siempre")
+                .isEqualTo("laboral");
     }
 
     @Test

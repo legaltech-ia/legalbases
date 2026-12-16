@@ -41,6 +41,7 @@ public class LegalBaseService {
     private final NationalNormRepository nationalNormRepository;
     private final NationalNormMapper nationalNormMapper;
     private final S3Service s3Service;
+    private final DeclaredBranches declaredBranches;
 
     @Transactional(readOnly = true)
     public PagedResponseDTO<LegalBaseDTO> findAllLegalBases(LegalBaseSearchCriteria criteria) {
@@ -132,10 +133,16 @@ public class LegalBaseService {
      * Rellena la rama que falta y dice si la escribio. Una rama ya escrita no se pisa, igual
      * que el texto de un articulo; y el booleano es lo que decide si hay que persistir, porque
      * el camino de «ningun articulo nuevo» salia sin guardar y la rama se perdia.
+     *
+     * <p>«Ya escrita» significa escrita <b>y declarada</b>. Una palabra que el vocabulario de
+     * OKF no lista no es dato y esta guarda no la protege: el 16 dic 2026 la Ley 2452 de 2025
+     * llevaba {@code procesal}, el catalogador razono {@code laboral} por su art. 1, y el
+     * relleno salio con el log diciendo que escribia mientras la columna no se movia.
      */
-    private static boolean fillMissingBranch(NationalNormEntity existente, LegalBaseDTO data) {
+    private boolean fillMissingBranch(NationalNormEntity existente, LegalBaseDTO data) {
         return Optional.ofNullable(existente.getBranchOfLaw())
                 .filter(written -> !written.isBlank())
+                .filter(declaredBranches::declares)
                 .isEmpty()
                 && Optional.ofNullable(branchWithinColumn(data.branchOfLaw()))
                         .map(branch -> {
