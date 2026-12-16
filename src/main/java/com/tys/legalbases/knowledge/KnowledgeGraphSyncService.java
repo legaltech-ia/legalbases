@@ -30,6 +30,13 @@ import java.util.stream.StreamSupport;
 public class KnowledgeGraphSyncService {
 
     private static final Set<String> SCANNED_SUBDIRS = Set.of("brains", "professional-role", "workspaces");
+    /**
+     * Prefijos que dejaron de escanearse. La poda solo visita los de SCANNED_SUBDIRS, asi que
+     * un eje renombrado deja los suyos vivos: `rol/` quedo con 15 nodos tras pasar a
+     * `professional-role/`. Se declara aqui y no se adivina «todo lo que no se escanea»,
+     * porque el playbook de un abogado vive fuera del barrido a proposito.
+     */
+    private static final Set<String> RETIRED_SUBDIRS = Set.of("rol");
     private static final Set<String> SUPPORTED_EXTENSIONS = Set.of(".md", ".yaml", ".yml");
     /**
      * La configuración de los agentes no es conocimiento jurídico: si se indexa, el
@@ -68,7 +75,7 @@ public class KnowledgeGraphSyncService {
         List<Path> artifacts = swept.stream().flatMap(subdir -> subdir.artifacts().stream()).toList();
         List<SweptIdentity> identities = upsertAll(artifacts, errors);
         int upserted = identities.size();
-        int pruned = pruneAll(swept, declaredIdentities(identities));
+        int pruned = pruneAll(swept, declaredIdentities(identities)) + pruneRetiredSubdirs();
 
         log.info("Knowledge graph sync complete: {} upserted, {} pruned, {} errors", upserted, pruned, errors.size());
         return new SyncResult(upserted, artifacts.size() - upserted - errors.size(), errors);
@@ -124,6 +131,14 @@ public class KnowledgeGraphSyncService {
         return swept.stream()
                 .filter(subdir -> !subdir.artifacts().isEmpty())
                 .mapToInt(subdir -> prune(subdir, declaredIdentities))
+                .sum();
+    }
+
+    /** Lo que quedo bajo un prefijo retirado: sin fichero en el bundle, nadie puede corregirlo. */
+    private int pruneRetiredSubdirs() {
+        return RETIRED_SUBDIRS.stream()
+                .peek(prefix -> log.info("Pruning retired subdir {}/", prefix))
+                .mapToInt(repository::deleteBySourceKeyPrefix)
                 .sum();
     }
 

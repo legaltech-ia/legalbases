@@ -38,4 +38,16 @@ public interface KnowledgeNodeRepository extends JpaRepository<KnowledgeNodeEnti
     @Transactional
     @Query("delete from KnowledgeNodeEntity n where n.sourceKey like '%agentes%'")
     void deleteAgentConfigurationNodes();
+
+    /**
+     * Borra los nodos de un prefijo retirado. La poda del barrido solo visita los
+     * subdirectorios que escanea, así que renombrar el eje deja los del nombre viejo vivos
+     * y sin fichero que nadie pueda corregir: el 15 dic 2026, tras pasar {@code rol/} a
+     * {@code professional-role/}, quedaron 15 nodos y 62 fragmentos suyos en el índice de
+     * conceptos, más que los 57 del eje nuevo.
+     */
+    @Modifying
+    @Transactional
+    @Query("delete from KnowledgeNodeEntity n where n.sourceKey like concat(:prefix, '/%')")
+    int deleteBySourceKeyPrefix(String prefix);
 }
