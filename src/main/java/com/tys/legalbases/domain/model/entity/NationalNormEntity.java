@@ -35,4 +35,43 @@ public class NationalNormEntity {
 
     @OneToMany(mappedBy = "nationalNorm", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ArticleEntity> articles;
+
+    @Column(name = "branch_of_law", length = 40)
+    private String branchOfLaw;
+
+    @Column(name = "tipo", length = 100)
+    private String tipo;
+
+    @Column(name = "numero", length = 100)
+    private String numero;
+
+    @Column(name = "anio")
+    private Integer anio;
+
+    @Column(name = "sector", length = 100)
+    private String sector;
+
+    /**
+     * Estado de validacion juridica del pasaje. Texto y no enumerado de Java: la
+     * autoridad es {@code co.legaltech.conocimiento.ValidationStatus} y este
+     * modulo no depende de plataforma. La guarda de valores vive en
+     * {@code LegalBaseService}, que es quien recibe la ingesta.
+     */
+    @Column(name = "validation_status", length = 32)
+    private String validationStatus;
+
+    @Column(name = "subtipo", length = 100)
+    private String subtipo;
+
+    @Column(name = "vigencia", length = 50)
+    private String vigencia;
+
+    @Column(name = "entidad", length = 200)
+    private String entidad;
+
+    @Column(name = "materia", columnDefinition = "TEXT")
+    private String materia;
+
+    @Column(name = "articulos", length = 50)
+    private String articulos;
 }
